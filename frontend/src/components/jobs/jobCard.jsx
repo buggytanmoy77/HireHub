@@ -130,7 +130,12 @@ export default function JobCard({ job }) {
                             rel="noopener noreferrer"
                             className="upskill-link"
                           >
-                            {res.title} <span>({res.provider})</span>
+                            {res.type === "playlist" ? "▶ " : ""}
+                            {res.title}{" "}
+                            <span>
+                              ({res.provider}
+                              {res.isFree ? " · Free" : ""})
+                            </span>
                           </a>
                         ))}
                       </div>

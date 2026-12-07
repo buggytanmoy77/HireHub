@@ -5,12 +5,13 @@ const {
 
 const getCoursesCatalog = async (req, res) => {
   try {
-    const { q, type, difficulty, skills } = req.query;
+    const { q, type, difficulty, skills, free } = req.query;
     const catalog = await listCuratedCatalog({
       query: q,
       type,
       difficulty,
       skills,
+      free,
     });
 
     return res.status(200).json({

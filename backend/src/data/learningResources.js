@@ -9,6 +9,14 @@ const CURATED_SKILL_RESOURCES = [
     aliases: ["js", "ecmascript", "es6"],
     resources: [
       {
+        title: "Chai aur JavaScript (Complete Playlist)",
+        url: "https://www.youtube.com/playlist?list=PLu71SKxNbfoBuX3f4EOACle2y-tRC5Q37",
+        provider: "Chai aur Code (YouTube)",
+        type: "playlist",
+        difficulty: "beginner",
+        isFree: true,
+      },
+      {
         title: "MDN JavaScript Guide",
         url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
         provider: "MDN Web Docs",
@@ -32,6 +40,14 @@ const CURATED_SKILL_RESOURCES = [
     aliases: ["ts"],
     resources: [
       {
+        title: "TypeScript Complete Course (1 Shot)",
+        url: "https://www.youtube.com/watch?v=Ca5DLSDfPec",
+        provider: "Chai aur Code (YouTube)",
+        type: "playlist",
+        difficulty: "beginner",
+        isFree: true,
+      },
+      {
         title: "The TypeScript Handbook",
         url: "https://www.typescriptlang.org/docs/handbook/intro.html",
         provider: "TypeScript Official",
@@ -54,6 +70,14 @@ const CURATED_SKILL_RESOURCES = [
     name: "Python",
     aliases: ["py", "python3"],
     resources: [
+      {
+        title: "Python Programming Beginner Tutorials (Playlist)",
+        url: "https://www.youtube.com/playlist?list=PL-osiE80TeTskrapNbzXhwoFUiLCjGgY7",
+        provider: "Corey Schafer (YouTube)",
+        type: "playlist",
+        difficulty: "beginner",
+        isFree: true,
+      },
       {
         title: "CS50's Introduction to Programming with Python",
         url: "https://cs50.harvard.edu/python/",
@@ -139,6 +163,14 @@ const CURATED_SKILL_RESOURCES = [
     aliases: ["t-sql", "pl/sql"],
     resources: [
       {
+        title: "SQL Full Database Course for Beginners",
+        url: "https://www.youtube.com/watch?v=HXV3zeQKqGY",
+        provider: "freeCodeCamp (YouTube)",
+        type: "playlist",
+        difficulty: "beginner",
+        isFree: true,
+      },
+      {
         title: "SQLBolt: Interactive SQL Lessons",
         url: "https://sqlbolt.com/",
         provider: "SQLBolt",
@@ -162,6 +194,14 @@ const CURATED_SKILL_RESOURCES = [
     aliases: ["react.js", "reactjs"],
     resources: [
       {
+        title: "Chai aur React (Complete Playlist)",
+        url: "https://www.youtube.com/playlist?list=PLu71SKxNbfoDqgPchmvIsL4hTnJIrtige",
+        provider: "Chai aur Code (YouTube)",
+        type: "playlist",
+        difficulty: "beginner",
+        isFree: true,
+      },
+      {
         title: "React Official Documentation (Learn React)",
         url: "https://react.dev/learn",
         provider: "React.dev",
@@ -184,6 +224,14 @@ const CURATED_SKILL_RESOURCES = [
     name: "Next.js",
     aliases: ["nextjs", "next"],
     resources: [
+      {
+        title: "Next.js Full Stack Course (YouTube)",
+        url: "https://www.youtube.com/watch?v=EH3vGeqeIAo",
+        provider: "Chai aur Code (YouTube)",
+        type: "playlist",
+        difficulty: "intermediate",
+        isFree: true,
+      },
       {
         title: "Next.js App Router Foundations",
         url: "https://nextjs.org/learn",
@@ -215,6 +263,14 @@ const CURATED_SKILL_RESOURCES = [
     aliases: ["node", "node.js", "node js", "nodejs"],
     resources: [
       {
+        title: "Master Node.js Playlist",
+        url: "https://www.youtube.com/playlist?list=PLinedj3B30sDby4Al-i13hQJGQoRQDfPo",
+        provider: "Piyush Garg (YouTube)",
+        type: "playlist",
+        difficulty: "beginner",
+        isFree: true,
+      },
+      {
         title: "Node.js Official Guides",
         url: "https://nodejs.org/en/learn/getting-started/introduction-to-nodejs",
         provider: "Node.js",
@@ -237,6 +293,14 @@ const CURATED_SKILL_RESOURCES = [
     name: "Express.js",
     aliases: ["express", "expressjs", "express.js"],
     resources: [
+      {
+        title: "Chai aur Backend (Node & Express Playlist)",
+        url: "https://www.youtube.com/playlist?list=PLu71SKxNbfoBGh_8p_NS-ZAh6v7HhYqHW",
+        provider: "Chai aur Code (YouTube)",
+        type: "playlist",
+        difficulty: "beginner",
+        isFree: true,
+      },
       {
         title: "Express.js Official Guide",
         url: "https://expressjs.com/en/guide/routing.html",
@@ -343,6 +407,14 @@ const CURATED_SKILL_RESOURCES = [
     aliases: ["postgres", "psql", "pg"],
     resources: [
       {
+        title: "PostgreSQL Full Course for Beginners",
+        url: "https://www.youtube.com/watch?v=qw--VYLpxG4",
+        provider: "freeCodeCamp / Amigoscode (YouTube)",
+        type: "playlist",
+        difficulty: "beginner",
+        isFree: true,
+      },
+      {
         title: "PostgreSQL Official Tutorial",
         url: "https://www.postgresql.org/docs/current/tutorial.html",
         provider: "PostgreSQL",
@@ -411,6 +483,14 @@ const CURATED_SKILL_RESOURCES = [
     aliases: ["containers", "containerization"],
     resources: [
       {
+        title: "Docker & Kubernetes Tutorial Playlist",
+        url: "https://www.youtube.com/playlist?list=PLy7NrYWoggjwPggqtFsI_zMAwvG0SqYCb",
+        provider: "TechWorld with Nana (YouTube)",
+        type: "playlist",
+        difficulty: "beginner",
+        isFree: true,
+      },
+      {
         title: "Docker Official Get Started Guide",
         url: "https://docs.docker.com/get-started/",
         provider: "Docker Docs",
@@ -433,6 +513,14 @@ const CURATED_SKILL_RESOURCES = [
     name: "Kubernetes",
     aliases: ["k8s"],
     resources: [
+      {
+        title: "Docker & Kubernetes Complete Playlist",
+        url: "https://www.youtube.com/playlist?list=PLy7NrYWoggjwPggqtFsI_zMAwvG0SqYCb",
+        provider: "TechWorld with Nana (YouTube)",
+        type: "playlist",
+        difficulty: "intermediate",
+        isFree: true,
+      },
       {
         title: "Kubernetes Basics Interactive Tutorial",
         url: "https://kubernetes.io/docs/tutorials/kubernetes-basics/",
@@ -555,6 +643,14 @@ const CURATED_SKILL_RESOURCES = [
     aliases: ["ml"],
     resources: [
       {
+        title: "StatQuest: Machine Learning Playlist",
+        url: "https://www.youtube.com/playlist?list=PLblh5JKOoLUICTaGLRoHQDuF_7q2GfuJF",
+        provider: "StatQuest (YouTube)",
+        type: "playlist",
+        difficulty: "beginner",
+        isFree: true,
+      },
+      {
         title: "Intro to Machine Learning",
         url: "https://www.kaggle.com/learn/intro-to-machine-learning",
         provider: "Kaggle Learn",
@@ -577,6 +673,14 @@ const CURATED_SKILL_RESOURCES = [
     name: "Deep Learning",
     aliases: ["dl", "neural networks"],
     resources: [
+      {
+        title: "Neural Networks & Deep Learning Playlist",
+        url: "https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi",
+        provider: "3Blue1Brown (YouTube)",
+        type: "playlist",
+        difficulty: "beginner",
+        isFree: true,
+      },
       {
         title: "Practical Deep Learning for Coders",
         url: "https://course.fast.ai/",
@@ -652,6 +756,14 @@ const CURATED_SKILL_RESOURCES = [
     name: "LLMs",
     aliases: ["large language models", "large language model", "llms", "genai", "generative ai"],
     resources: [
+      {
+        title: "Neural Networks: Zero to Hero (LLMs & GPT Playlist)",
+        url: "https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ",
+        provider: "Andrej Karpathy (YouTube)",
+        type: "playlist",
+        difficulty: "intermediate",
+        isFree: true,
+      },
       {
         title: "Prompt Engineering & LLM Guide",
         url: "https://www.promptingguide.ai/",
@@ -736,6 +848,14 @@ const CURATED_SKILL_RESOURCES = [
     aliases: ["data structures", "algorithms", "dsa"],
     resources: [
       {
+        title: "Striver's A2Z DSA Course Playlist",
+        url: "https://www.youtube.com/playlist?list=PLgUwDviBIf0oF6QL8m22w1hHC1vJ_SHzV",
+        provider: "takeUforward (YouTube)",
+        type: "playlist",
+        difficulty: "beginner",
+        isFree: true,
+      },
+      {
         title: "NeetCode Practice Roadmap",
         url: "https://neetcode.io/roadmap",
         provider: "NeetCode",
@@ -758,6 +878,14 @@ const CURATED_SKILL_RESOURCES = [
     name: "System Design",
     aliases: ["distributed systems"],
     resources: [
+      {
+        title: "System Design Complete Playlist",
+        url: "https://www.youtube.com/playlist?list=PLMCXHnjXnTnvo6alSjVkgxV-VH6EPyvoX",
+        provider: "Gaurav Sen (YouTube)",
+        type: "playlist",
+        difficulty: "intermediate",
+        isFree: true,
+      },
       {
         title: "System Design Primer",
         url: "https://github.com/donnemartin/system-design-primer",

@@ -5,39 +5,92 @@ import Icon from "../components/icons";
 import { getCoursesCatalog, getRecommendedCourses } from "../services/courses";
 import "./courses.css";
 
+const FORMAT_TABS = [
+  { key: "", label: "All Formats", countKey: "all" },
+  { key: "playlist", label: "Playlists", countKey: "playlist" },
+  { key: "course", label: "Courses", countKey: "course" },
+  { key: "documentation", label: "Docs", countKey: "documentation" },
+  { key: "tutorial", label: "Tutorials", countKey: "tutorial" },
+];
+
+function getSkillMonogram(name = "") {
+  const words = name.trim().split(/[\s./-]+/).filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
+}
+
+function getTypeIconName(type) {
+  if (type === "playlist") return "play";
+  if (type === "course") return "book";
+  if (type === "documentation") return "file";
+  return "sparkle";
+}
+
 function SkillResourceCard({ entry, demandCount }) {
+  const [expanded, setExpanded] = useState(false);
+  const resources = entry.resources || [];
+  const visibleResources = expanded ? resources : resources.slice(0, 3);
+  const hiddenCount = Math.max(0, resources.length - 3);
+  const playlistCount = resources.filter((r) => r.type === "playlist").length;
+
   return (
-    <article className="course-skill-card">
+    <article className={`course-skill-card ${typeof demandCount === "number" ? "is-priority" : ""}`}>
       <header className="course-skill-head">
-        <h3>{entry.skill}</h3>
+        <span className="skill-monogram" aria-hidden="true">
+          {getSkillMonogram(entry.skill)}
+        </span>
+        <div className="course-skill-title-wrap">
+          <h3>{entry.skill}</h3>
+          <p className="course-skill-sub">
+            {resources.length} resource{resources.length > 1 ? "s" : ""}
+            {playlistCount > 0 ? ` · ${playlistCount} playlist${playlistCount > 1 ? "s" : ""}` : ""}
+          </p>
+        </div>
         {typeof demandCount === "number" && (
           <span className="demand-pill">
-            Needed in {demandCount} job{demandCount > 1 ? "s" : ""}
+            {demandCount} job{demandCount > 1 ? "s" : ""}
           </span>
         )}
       </header>
 
       <ul className="resource-list">
-        {entry.resources.map((res) => (
-          <li key={res.url} className="resource-item">
+        {visibleResources.map((res) => (
+          <li key={res.url} className={`resource-item type-${res.type}`}>
             <a
               href={res.url}
               target="_blank"
               rel="noopener noreferrer"
               className="resource-link"
             >
-              <span>{res.title}</span>
+              <span className="resource-link-main">
+                <span className="resource-type-icon" aria-hidden="true">
+                  <Icon name={getTypeIconName(res.type)} size={16} />
+                </span>
+                <span>{res.title}</span>
+              </span>
               <Icon name="external" size={14} />
             </a>
             <div className="resource-meta">
-              <span>{res.provider}</span>
-              <span className="resource-badge">{res.type}</span>
+              <span className="resource-provider">{res.provider}</span>
+              <span className={`resource-badge is-${res.type}`}>{res.type}</span>
               <span className="resource-badge">{res.difficulty}</span>
-              {res.isFree && <span className="resource-badge is-free">Free</span>}
+              {res.isFree && <span className="resource-badge is-free">100% Free</span>}
             </div>
           </li>
         ))}
       </ul>
+
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          className="course-expand-btn"
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? "Show fewer" : `+ Show ${hiddenCount} more`}
+        </button>
+      )}
     </article>
   );
 }
@@ -50,6 +103,7 @@ export default function Courses() {
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
   const [difficulty, setDifficulty] = useState("");
+  const [freeOnly, setFreeOnly] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -68,7 +122,7 @@ export default function Courses() {
 
   useEffect(() => {
     let cancelled = false;
-    getCoursesCatalog({ q: query, type, difficulty })
+    getCoursesCatalog({ q: query, type, difficulty, free: freeOnly })
       .then((res) => {
         if (!cancelled) {
           setCatalog(res);
@@ -81,17 +135,32 @@ export default function Courses() {
     return () => {
       cancelled = true;
     };
-  }, [query, type, difficulty]);
+  }, [query, type, difficulty, freeOnly]);
 
   const recommendedPaths = recommended?.recommendedPaths || [];
+  const typeCounts = catalog?.typeCounts || {};
 
   return (
     <div className="shell page-pad">
       <div className="page-head">
         <h1>Upskilling &amp; Curated Courses</h1>
         <p className="lede">
-          Open-access courses, official documentation, and hands-on tutorials mapped to your skill gaps.
+          Free YouTube playlists, structured courses, official documentation, and roadmaps mapped directly to your skill gaps.
         </p>
+
+        {catalog && (
+          <div className="courses-stats">
+            <span className="courses-stat-pill">
+              <strong>{catalog.catalogSkillsTotal ?? catalog.totalSkills}</strong> Skills Covered
+            </span>
+            <span className="courses-stat-pill">
+              <strong>{typeCounts.playlist ?? 0}</strong> Video Playlists
+            </span>
+            <span className="courses-stat-pill is-free">
+              <strong>{catalog.freeCount ?? catalog.totalResources}</strong> Free Resources
+            </span>
+          </div>
+        )}
       </div>
 
       {!user && (
@@ -131,42 +200,69 @@ export default function Courses() {
 
       <section>
         <h2 className="subhead">
-          Curated Learning Repository
-          {catalog ? ` (${catalog.totalResources} resources across ${catalog.totalSkills} skills)` : ""}
+          Curated Learning Library
+          {catalog ? ` (${catalog.totalResources} shown)` : ""}
         </h2>
 
-        <div className="courses-toolbar">
-          <input
-            type="search"
-            className="input courses-search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search skill, provider, or topic (e.g. Docker, React, SQL)…"
-            aria-label="Search learning resources"
-          />
-          <div className="courses-filters">
-            <select
-              className="input"
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-              aria-label="Filter by resource type"
-            >
-              <option value="">All formats</option>
-              <option value="course">Courses</option>
-              <option value="documentation">Documentation</option>
-              <option value="tutorial">Tutorials</option>
-            </select>
-            <select
-              className="input"
-              value={difficulty}
-              onChange={(e) => setDifficulty(e.target.value)}
-              aria-label="Filter by difficulty"
-            >
-              <option value="">All levels</option>
-              <option value="beginner">Beginner</option>
-              <option value="intermediate">Intermediate</option>
-              <option value="advanced">Advanced</option>
-            </select>
+        <div className="courses-controls">
+          <div className="courses-tabs" role="tablist" aria-label="Resource formats">
+            {FORMAT_TABS.map((tab) => {
+              const count = typeCounts[tab.countKey];
+              return (
+                <button
+                  key={tab.key || "all"}
+                  type="button"
+                  role="tab"
+                  aria-selected={type === tab.key}
+                  className={`courses-tab ${type === tab.key ? "is-active" : ""}`}
+                  onClick={() => setType(tab.key)}
+                >
+                  <span>{tab.label}</span>
+                  {typeof count === "number" && (
+                    <span className="courses-tab-count">({count})</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="courses-toolbar-row">
+            <div className="courses-search-wrap">
+              <span className="courses-search-icon" aria-hidden="true">
+                <Icon name="search" size={16} />
+              </span>
+              <input
+                type="search"
+                className="input courses-search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search skill, playlist, or creator (e.g. Chai aur Code, Striver, Docker)…"
+                aria-label="Search learning resources"
+              />
+            </div>
+
+            <div className="courses-filters">
+              <select
+                className="input"
+                value={difficulty}
+                onChange={(e) => setDifficulty(e.target.value)}
+                aria-label="Filter by difficulty"
+              >
+                <option value="">All levels</option>
+                <option value="beginner">Beginner</option>
+                <option value="intermediate">Intermediate</option>
+                <option value="advanced">Advanced</option>
+              </select>
+
+              <label className={`courses-free-toggle ${freeOnly ? "is-on" : ""}`}>
+                <input
+                  type="checkbox"
+                  checked={freeOnly}
+                  onChange={(e) => setFreeOnly(e.target.checked)}
+                />
+                <span>100% Free only</span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -175,7 +271,7 @@ export default function Courses() {
         ) : !catalog || catalog.skills.length === 0 ? (
           <div className="empty-state">
             <h3>No resources matched your filter</h3>
-            <p className="muted">Try clearing your search or choosing a different format/level.</p>
+            <p className="muted">Try clearing your search or choosing a different format or level.</p>
           </div>
         ) : (
           <div className="courses-grid">

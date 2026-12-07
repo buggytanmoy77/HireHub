@@ -74,7 +74,10 @@ test("CURATED_SKILL_RESOURCES contains unique slugs and valid HTTPS URLs", () =>
     assert.ok(entry.resources.length > 0, `No resources for ${entry.slug}`);
     for (const res of entry.resources) {
       assert.ok(res.url.startsWith("https://"), `Invalid URL: ${res.url}`);
-      assert.ok(["course", "documentation", "tutorial"].includes(res.type));
+      assert.ok(
+        ["playlist", "course", "documentation", "tutorial"].includes(res.type),
+        `Unexpected type: ${res.type}`
+      );
     }
   }
 });
@@ -117,6 +120,19 @@ test("listCuratedCatalog filters by query, type, difficulty, and skill slugs", a
     skills: "ReactJS,PostgreSQL",
   });
   assert.equal(multi.totalSkills, 2);
+
+  const playlistsOnly = await courseService.listCuratedCatalog({
+    type: "playlist",
+    free: true,
+  });
+  assert.ok(playlistsOnly.totalSkills >= 10);
+  assert.ok(playlistsOnly.typeCounts.playlist >= 10);
+  assert.ok(playlistsOnly.freeCount >= 40);
+  assert.ok(
+    playlistsOnly.skills.every((s) =>
+      s.resources.every((r) => r.type === "playlist" && r.isFree)
+    )
+  );
 });
 
 test("getPersonalizedCoursesForUser ranks missing skills by demand across stored jobs", async () => {

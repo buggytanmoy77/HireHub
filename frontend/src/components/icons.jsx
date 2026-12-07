@@ -15,6 +15,9 @@ const paths = {
   close: <><path d="M6 6l12 12" /><path d="M18 6 6 18" /></>,
   refresh: <><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></>,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  play: <><rect x="2" y="5" width="20" height="14" rx="4" /><polygon points="10 9 16 12 10 15" fill="currentColor" stroke="none" /></>,
+  book: <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></>,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
 };
 
 const brandPaths = {

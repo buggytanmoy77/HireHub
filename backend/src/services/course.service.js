@@ -18,6 +18,11 @@ const formatResource = (resource) => ({
   isFree: Boolean(resource.isFree),
 });
 
+const EXPECTED_RESOURCES_COUNT = CURATED_SKILL_RESOURCES.reduce(
+  (sum, entry) => sum + entry.resources.length,
+  0
+);
+
 /**
  * Idempotently seed Skill and LearningResource tables from CURATED_SKILL_RESOURCES.
  */
@@ -30,7 +35,7 @@ const ensureSeededResources = async ({ force = false } = {}) => {
     try {
       if (!force && prisma?.learningResource?.count) {
         const existingCount = await prisma.learningResource.count();
-        if (existingCount > 0) {
+        if (existingCount >= EXPECTED_RESOURCES_COUNT) {
           return { skipped: true, resourcesCount: existingCount };
         }
       }
@@ -206,17 +211,38 @@ const listCuratedCatalog = async ({
   type = "",
   difficulty = "",
   skills = "",
+  free = false,
 } = {}) => {
   const allSkills = await loadAllCatalogSkills();
   const q = String(query || "").trim().toLowerCase();
   const typeFilter = String(type || "").trim().toLowerCase();
   const diffFilter = String(difficulty || "").trim().toLowerCase();
+  const freeOnly = free === true || String(free).toLowerCase() === "true";
   const skillSlugs = new Set(
     String(skills || "")
       .split(",")
       .map((s) => normalizeSkill(s).slug)
       .filter(Boolean)
   );
+
+  const typeCounts = {
+    all: 0,
+    playlist: 0,
+    course: 0,
+    documentation: 0,
+    tutorial: 0,
+  };
+  let freeCount = 0;
+
+  for (const skillEntry of allSkills) {
+    for (const res of skillEntry.resources) {
+      typeCounts.all += 1;
+      if (res.type && Object.hasOwn(typeCounts, res.type)) {
+        typeCounts[res.type] += 1;
+      }
+      if (res.isFree) freeCount += 1;
+    }
+  }
 
   const filteredSkills = [];
 
@@ -232,6 +258,7 @@ const listCuratedCatalog = async ({
       skillEntry.aliases.some((alias) => alias.toLowerCase().includes(q));
 
     const resources = skillEntry.resources.filter((res) => {
+      if (freeOnly && !res.isFree) return false;
       if (typeFilter && res.type.toLowerCase() !== typeFilter) return false;
       if (diffFilter && res.difficulty.toLowerCase() !== diffFilter) return false;
       if (
@@ -257,6 +284,9 @@ const listCuratedCatalog = async ({
   return {
     totalSkills: filteredSkills.length,
     totalResources: filteredSkills.reduce((acc, s) => acc + s.resources.length, 0),
+    catalogSkillsTotal: allSkills.length,
+    freeCount,
+    typeCounts,
     skills: filteredSkills,
   };
 };
