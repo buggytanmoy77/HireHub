@@ -302,6 +302,69 @@
 .upskill-link span { color: var(--slate); font-weight: 400; }
 .upskill-link:hover { text-decoration: underline; }
 
+/* Phase 6: Direct Apply & Application Tracking controls */
+.job-card.is-direct {
+  border-top: 3px solid var(--success);
+}
+.job-tags li.tag-direct {
+  background: #E7F4ED;
+  color: var(--success);
+  font-weight: 600;
+}
+
+.job-foot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.job-action-btn {
+  padding: 5px 10px;
+  font-size: 0.8rem;
+}
+
+.app-status-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.app-status-pill.status-saved { background: var(--surface-2); color: var(--ink-2); }
+.app-status-pill.status-applied { background: #E9EEF4; color: var(--ink); }
+.app-status-pill.status-under_review { background: var(--signal-soft); color: var(--signal-strong); }
+.app-status-pill.status-interview { background: #E7F4ED; color: var(--success); }
+.app-status-pill.status-offer { background: var(--success); color: #FFFFFF; }
+.app-status-pill.status-rejected { background: var(--danger-soft); color: var(--danger); }
+
+.apply-drawer {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.apply-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+.apply-textarea {
+  resize: vertical;
+  font-size: 0.86rem;
+  min-height: 82px;
+}
+.apply-drawer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* Skeleton */
 .sk {
   display: block;

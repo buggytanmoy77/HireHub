@@ -9,6 +9,8 @@ import Signup from "./pages/signup";
 import ResumeUpload from "./pages/resumeUpload";
 import Jobs from "./pages/jobs";
 import Courses from "./pages/courses";
+import Applications from "./pages/applications";
+import Recruiter from "./pages/recruiter";
 import ComingSoon from "./pages/comingSoon";
 import { PLACEHOLDER_PAGES } from "./config/navigation";
 
@@ -24,6 +26,8 @@ export default function App() {
             <Route path="/signup" element={<Signup />} />
             <Route path="/resume" element={<ProtectedRoute><ResumeUpload /></ProtectedRoute>} />
             <Route path="/jobs" element={<ProtectedRoute><Jobs /></ProtectedRoute>} />
+            <Route path="/applications" element={<ProtectedRoute><Applications /></ProtectedRoute>} />
+            <Route path="/recruiter" element={<ProtectedRoute><Recruiter /></ProtectedRoute>} />
             <Route path="/courses" element={<Courses />} />
 
             {PLACEHOLDER_PAGES.map((page) => (

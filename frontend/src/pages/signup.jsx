@@ -6,6 +6,7 @@ export default function Signup() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState("CANDIDATE");
   const [error, setError] = useState("");
   const { signup } = useAuth();
   const navigate = useNavigate();
@@ -14,7 +15,7 @@ export default function Signup() {
   async function handleSubmit(e) {
     e.preventDefault();
     try {
-      await signup(name, email, password);
+      await signup(name, email, password, role);
       // Carry the original destination through to login.
       navigate("/login", { state: location.state });
     } catch (err) {
@@ -44,6 +45,25 @@ export default function Signup() {
             <span>Password</span>
             <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
           </label>
+          <div className="field">
+            <span>Account type</span>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${role === "CANDIDATE" ? "btn-primary" : "btn-ghost"}`}
+                onClick={() => setRole("CANDIDATE")}
+              >
+                Student / Candidate
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${role === "RECRUITER" ? "btn-primary" : "btn-ghost"}`}
+                onClick={() => setRole("RECRUITER")}
+              >
+                Recruiter / Campus
+              </button>
+            </div>
+          </div>
           {error && <p className="error-text" role="alert">{error}</p>}
           <button type="submit" className="btn btn-primary btn-block">Sign up</button>
         </form>

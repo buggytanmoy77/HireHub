@@ -6,6 +6,11 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserRole {
+  CANDIDATE
+  RECRUITER
+}
+
 enum ApplicationStatus {
   SAVED
   APPLIED
@@ -16,14 +21,16 @@ enum ApplicationStatus {
 }
 
 model User {
-  id       Int    @id @default(autoincrement())
+  id       Int      @id @default(autoincrement())
   name     String
-  email    String @unique
+  email    String   @unique
   password String
+  role     UserRole @default(CANDIDATE)
 
   profile      Profile?
   resume       Resume?
   applications Application[]
+  postedJobs   JobListing[]  @relation("RecruiterJobs")
 }
 
 model Profile {
@@ -79,6 +86,7 @@ model JobListing {
   dedupeKey          String   @unique
   externalId         String?
   source             String
+  postedById         Int?
   title              String
   company            String?
   location           String?
@@ -93,7 +101,10 @@ model JobListing {
   fetchedAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
+  postedBy     User?         @relation("RecruiterJobs", fields: [postedById], references: [id], onDelete: SetNull)
   applications Application[]
+
+  @@index([source])
 }
 
 model Skill {
@@ -131,6 +142,8 @@ model Application {
   jobUrl       String?
   source       String?
   status       ApplicationStatus @default(SAVED)
+  coverNote    String?
+  resumeUrl    String?
   notes        String?
   appliedAt    DateTime?
   createdAt    DateTime          @default(now())
@@ -139,6 +152,7 @@ model Application {
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   jobListing JobListing? @relation(fields: [jobListingId], references: [id], onDelete: SetNull)
 
+  @@unique([userId, jobListingId])
   @@index([userId, status])
 }
 

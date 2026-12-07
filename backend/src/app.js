@@ -8,6 +8,8 @@ const resumeRoutes = require('./routes/resume.routes');
 const AIRoutes = require('./routes/ai.routes');
 const jobRoutes = require("./routes/job.routes");
 const courseRoutes = require("./routes/course.routes");
+const applicationRoutes = require("./routes/application.routes");
+const recruiterRoutes = require("./routes/recruiter.routes");
 const app = express();
 
 app.use(
@@ -32,5 +34,7 @@ app.use('/api/resume', resumeRoutes);
 app.use('/api/ai', AIRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/courses", courseRoutes);
+app.use("/api/applications", applicationRoutes);
+app.use("/api/recruiter", recruiterRoutes);
 
 module.exports = app;

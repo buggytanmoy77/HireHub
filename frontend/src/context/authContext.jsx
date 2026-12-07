@@ -15,8 +15,8 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  async function signup(name, email, password) {
-    await api.post("/auth/register", { name, email, password }); 
+  async function signup(name, email, password, role = "CANDIDATE") {
+    await api.post("/auth/register", { name, email, password, role });
   }
 
   async function login(email, password) {

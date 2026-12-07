@@ -5,13 +5,18 @@ const prisma = require("../config/db");
 
 const register = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password, role } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({
         message: "Name, email and password are required",
       });
     }
+
+    const normalizedRole =
+      String(role || "").toUpperCase() === "RECRUITER"
+        ? "RECRUITER"
+        : "CANDIDATE";
 
     const existingUser = await prisma.user.findUnique({
       where: {
@@ -32,6 +37,7 @@ const register = async (req, res) => {
         name,
         email,
         password: hashedPassword,
+        role: normalizedRole,
       },
     });
 
@@ -41,6 +47,7 @@ const register = async (req, res) => {
         id: user.id,
         name: user.name,
         email: user.email,
+        role: user.role,
       },
     });
   } catch (error) {
@@ -108,6 +115,7 @@ const login = async (req, res) => {
         id: user.id,
         name: user.name,
         email: user.email,
+        role: user.role,
       },
     });
   } catch (error) {
@@ -129,6 +137,7 @@ const getMe = async (req, res) => {
         id: true,
         name: true,
         email: true,
+        role: true,
       },
     });
 

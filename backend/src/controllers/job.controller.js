@@ -10,6 +10,7 @@ const {
 } = require("../services/ranking.service");
 const { analyzeJobsSkillGaps } = require("../services/skill.service");
 const { attachUpskillingToJobs } = require("../services/course.service");
+const { attachTrackedStatusToJobs } = require("../services/application.service");
 
 const resolveTargetLocation = ({
   queryLocation,
@@ -117,8 +118,12 @@ const getRecommendedJobs = async (req, res) => {
     const sortedJobs =
       sortBy === "skills" ? sortJobsByMode(jobsWithGaps, "skills") : jobsWithGaps;
 
-    // 6. Attach curated upskilling pathways for each job's missing skills
-    const enrichedJobs = await attachUpskillingToJobs(sortedJobs);
+    // 6. Attach curated upskilling pathways and tracked application state
+    const jobsWithUpskilling = await attachUpskillingToJobs(sortedJobs);
+    const enrichedJobs = await attachTrackedStatusToJobs(
+      userId,
+      jobsWithUpskilling
+    );
 
     // 7. Return ranked jobs with skill gaps and upskilling pathways
     return res.status(200).json({

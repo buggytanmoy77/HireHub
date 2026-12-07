@@ -307,12 +307,18 @@ const searchJobsForQueries = async ({
   });
 
   const uniqueJobs = deduplicateJobs(allJobs);
-  const jobs = persist
+  const persistedExternal = persist
     ? await persistJobListings(uniqueJobs, {
         includeEmbedding,
         includeExtractedSkills,
       })
     : uniqueJobs;
+
+  const internalJobs = await fetchInternalJobs({
+    includeEmbedding,
+    includeExtractedSkills,
+  });
+  const jobs = deduplicateJobs([...internalJobs, ...persistedExternal]);
 
   return {
     queries: selectedQueries,
@@ -320,6 +326,52 @@ const searchJobsForQueries = async ({
     totalCount: jobs.length,
     jobs,
   };
+};
+
+const fetchInternalJobs = async ({
+  includeEmbedding = false,
+  includeExtractedSkills = false,
+} = {}) => {
+  try {
+    const rows = await prisma.jobListing.findMany({
+      where: { source: "internal" },
+      orderBy: { fetchedAt: "desc" },
+      take: 20,
+    });
+    if (!Array.isArray(rows)) return [];
+
+    return rows.map((row) => ({
+      id: row.dedupeKey || String(row.id),
+      dbId: row.id,
+      dedupeKey: row.dedupeKey,
+      externalId: row.externalId,
+      source: "internal",
+      sourceLabel: "HireHub Direct",
+      title: row.title,
+      company: row.company,
+      location: row.location,
+      salary: row.salary,
+      type: row.jobType,
+      description: row.description,
+      hasFullDescription: true,
+      url: row.url || null,
+      updated: (row.postedAt || row.fetchedAt)?.toISOString?.() || null,
+      postedAt: row.postedAt || row.fetchedAt || null,
+      ...(includeEmbedding
+        ? { embedding: Array.isArray(row.embedding) ? row.embedding : [] }
+        : {}),
+      ...(includeExtractedSkills
+        ? {
+            extractedSkills: Array.isArray(row.extractedSkills)
+              ? row.extractedSkills
+              : [],
+          }
+        : {}),
+    }));
+  } catch (error) {
+    console.error("Failed loading HireHub Direct jobs:", error.message);
+    return [];
+  }
 };
 
 module.exports = {

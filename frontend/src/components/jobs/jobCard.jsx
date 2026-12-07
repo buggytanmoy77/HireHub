@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/authContext";
+import { trackOrApply, generateCoverPitch } from "../../services/applications";
 import Icon from "../icons";
 import "./jobs.css";
 
@@ -17,8 +20,27 @@ function timeAgo(dateString) {
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
+const STATUS_LABELS = {
+  SAVED: "Saved",
+  APPLIED: "Applied",
+  UNDER_REVIEW: "Under Review",
+  INTERVIEW: "Interview",
+  OFFER: "Offer",
+  REJECTED: "Rejected",
+};
+
 export default function JobCard({ job }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
   const [showResources, setShowResources] = useState(false);
+  const [tracked, setTracked] = useState(job.userApplication || null);
+  const [saving, setSaving] = useState(false);
+  const [showApplyBox, setShowApplyBox] = useState(false);
+  const [coverNote, setCoverNote] = useState("");
+  const [drafting, setDrafting] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [actionError, setActionError] = useState("");
 
   const description = toPlainText(job.description);
   const posted = job.updated ? timeAgo(job.updated) : "";
@@ -29,9 +51,91 @@ export default function JobCard({ job }) {
   const missing = skillGap?.missingSkills || [];
   const requiredCount = skillGap?.requiredSkills?.length || 0;
   const upskilling = job.upskilling || [];
+  const isDirectInternal = job.source === "internal";
+
+  const status = tracked?.status || null;
+  const isApplied = status && status !== "SAVED";
+
+  function buildPayload(nextStatus, noteOverride) {
+    return {
+      jobListingId: job.dbId || undefined,
+      jobTitle: toPlainText(job.title),
+      company: job.company || null,
+      location: job.location || null,
+      jobUrl: job.url || null,
+      source: job.source || "external",
+      status: nextStatus,
+      ...(noteOverride !== undefined ? { coverNote: noteOverride } : {}),
+    };
+  }
+
+  async function handleSave() {
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+    setSaving(true);
+    setActionError("");
+    try {
+      const res = await trackOrApply(buildPayload("SAVED"));
+      setTracked(res.application);
+    } catch (err) {
+      setActionError(err.response?.data?.message || "Could not save job");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleMarkApplied(e) {
+    e?.preventDefault();
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+    setSaving(true);
+    setActionError("");
+    try {
+      const res = await trackOrApply(buildPayload("APPLIED", coverNote));
+      setTracked(res.application);
+      setShowApplyBox(false);
+    } catch (err) {
+      setActionError(err.response?.data?.message || "Failed to submit application");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDraftPitch() {
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+    setDrafting(true);
+    setActionError("");
+    try {
+      const res = await generateCoverPitch({
+        jobTitle: toPlainText(job.title),
+        company: job.company || "",
+        description,
+        matchedSkills: matched,
+      });
+      setCoverNote(res.pitch || "");
+    } catch (err) {
+      setActionError(err.response?.data?.message || "Could not generate draft");
+    } finally {
+      setDrafting(false);
+    }
+  }
+
+  function handleCopyPitch() {
+    if (!coverNote) return;
+    navigator.clipboard?.writeText(coverNote);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  }
 
   return (
-    <article className="job-card">
+    <article className={`job-card ${isDirectInternal ? "is-direct" : ""}`}>
       <header className="job-card-head">
         <span className="company-badge" aria-hidden="true">{company[0].toUpperCase()}</span>
         <div className="job-card-title">
@@ -49,6 +153,9 @@ export default function JobCard({ job }) {
       </header>
 
       <ul className="job-tags">
+        {isDirectInternal && (
+          <li className="tag-direct">HireHub Direct</li>
+        )}
         {job.location && (
           <li
             className={
@@ -63,7 +170,7 @@ export default function JobCard({ job }) {
         )}
         {job.salary && <li><Icon name="wallet" size={14} />{job.salary}</li>}
         {job.type && <li><Icon name="briefcase" size={14} />{job.type}</li>}
-        {(job.sourceLabel || job.source) && (
+        {!isDirectInternal && (job.sourceLabel || job.source) && (
           <li className="tag-source">{job.sourceLabel || job.source}</li>
         )}
       </ul>
@@ -154,15 +261,116 @@ export default function JobCard({ job }) {
         </p>
       )}
 
+      {showApplyBox && (
+        <form className="apply-drawer" onSubmit={handleMarkApplied}>
+          <div className="apply-drawer-head">
+            <strong>
+              {isDirectInternal ? "Direct In-Platform Application" : "Prepare & Track Application"}
+            </strong>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={handleDraftPitch}
+              disabled={drafting}
+            >
+              <Icon name="sparkle" size={14} />
+              {drafting ? "Drafting…" : "Draft with AI"}
+            </button>
+          </div>
+          <textarea
+            className="input apply-textarea"
+            rows={4}
+            value={coverNote}
+            onChange={(e) => setCoverNote(e.target.value)}
+            placeholder={
+              isDirectInternal
+                ? "Add an optional cover note (your uploaded resume will be attached automatically)…"
+                : "Optional: draft a cover note to copy before applying on the external site…"
+            }
+          />
+          {actionError && <p className="error-text">{actionError}</p>}
+          <div className="apply-drawer-actions">
+            {!isDirectInternal && coverNote && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={handleCopyPitch}
+              >
+                {copied ? "Copied!" : "Copy note"}
+              </button>
+            )}
+            <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
+              {saving
+                ? "Submitting…"
+                : isDirectInternal
+                  ? "Submit Application"
+                  : "Mark as Applied"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setShowApplyBox(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {!showApplyBox && actionError && <p className="error-text">{actionError}</p>}
+
       <footer className="job-card-foot">
         <span className="job-posted">
           {posted && <><Icon name="clock" size={14} />{posted}</>}
         </span>
-        {job.url && (
-          <a href={job.url} target="_blank" rel="noopener noreferrer" className="job-link">
-            View job <Icon name="external" size={14} />
-          </a>
-        )}
+
+        <div className="job-foot-actions">
+          {status && (
+            <span className={`app-status-pill status-${status.toLowerCase()}`}>
+              {STATUS_LABELS[status] || status}
+            </span>
+          )}
+
+          {!isApplied && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm job-action-btn"
+              onClick={handleSave}
+              disabled={saving || status === "SAVED"}
+            >
+              {status === "SAVED" ? "Saved" : "Save"}
+            </button>
+          )}
+
+          {isDirectInternal ? (
+            !isApplied && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm job-action-btn"
+                onClick={() => (user ? setShowApplyBox((v) => !v) : navigate("/login"))}
+              >
+                Apply Directly
+              </button>
+            )
+          ) : (
+            <>
+              {!isApplied && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm job-action-btn"
+                  onClick={() => (user ? setShowApplyBox((v) => !v) : navigate("/login"))}
+                >
+                  Track
+                </button>
+              )}
+              {job.url && (
+                <a href={job.url} target="_blank" rel="noopener noreferrer" className="job-link">
+                  Apply <Icon name="external" size={14} />
+                </a>
+              )}
+            </>
+          )}
+        </div>
       </footer>
     </article>
   );

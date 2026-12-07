@@ -5,6 +5,7 @@
 export const NAV_LINKS = [
   { label: "Home", to: "/", end: true },
   { label: "Jobs", to: "/jobs" },
+  { label: "Applications", to: "/applications" },
   { label: "Courses", to: "/courses" },
   { label: "Resume", to: "/resume" },
   { label: "Interview Prep", to: "/interview-prep" },
@@ -45,6 +46,7 @@ export const FOOTER_COLUMNS = [
     heading: "Product",
     links: [
       { label: "Jobs", to: "/jobs" },
+      { label: "Applications", to: "/applications" },
       { label: "Courses", to: "/courses" },
       { label: "Resume", to: "/resume" },
       { label: "Interview Prep", to: "/interview-prep" },

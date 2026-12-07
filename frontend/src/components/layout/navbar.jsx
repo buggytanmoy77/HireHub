@@ -58,6 +58,17 @@ export default function Navbar() {
                 </NavLink>
               </li>
             ))}
+            {user?.role === "RECRUITER" && (
+              <li>
+                <NavLink
+                  to="/recruiter"
+                  className={({ isActive }) => `nav-link${isActive ? " is-active" : ""}`}
+                  onClick={closeMenu}
+                >
+                  Recruiter
+                </NavLink>
+              </li>
+            )}
           </ul>
 
           <div className="nav-actions">
