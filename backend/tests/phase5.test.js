@@ -71,7 +71,10 @@ test("CURATED_SKILL_RESOURCES contains unique slugs and valid HTTPS URLs", () =>
   for (const entry of CURATED_SKILL_RESOURCES) {
     assert.ok(entry.slug && !slugs.has(entry.slug), `Duplicate slug: ${entry.slug}`);
     slugs.add(entry.slug);
-    assert.ok(entry.resources.length > 0, `No resources for ${entry.slug}`);
+    assert.ok(
+      entry.resources.length >= 2,
+      `Expected at least 2 resources for ${entry.slug}, found ${entry.resources.length}`
+    );
     for (const res of entry.resources) {
       assert.ok(res.url.startsWith("https://"), `Invalid URL: ${res.url}`);
       assert.ok(
