@@ -202,6 +202,62 @@
   font-weight: 500;
 }
 
+.job-tags li.tag-location-match {
+  background: #E7F4ED;
+  color: var(--success);
+}
+
+.jobs-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 18px 0 22px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.jobs-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.jobs-toolbar label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.jobs-location-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.jobs-input {
+  padding: 7px 12px;
+  font-size: 0.9rem;
+  min-width: 170px;
+}
+.jobs-select {
+  padding: 7px 12px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.jobs-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.86rem;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.jobs-toggle input {
+  accent-color: var(--signal-strong);
+  cursor: pointer;
+}
+
 /* Skeleton */
 .sk {
   display: block;

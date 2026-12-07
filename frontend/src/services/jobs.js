@@ -19,7 +19,11 @@ export async function getTrendingJobs({ limit = 6 } = {}) {
 }
 
 // Resume-based recommendations (requires auth + uploaded resume).
-export async function getRecommendedJobs() {
-  const res = await api.get("/jobs/recommended");
+export async function getRecommendedJobs({ location, sortBy } = {}) {
+  const params = {};
+  if (location && location.trim()) params.location = location.trim();
+  if (sortBy) params.sortBy = sortBy;
+
+  const res = await api.get("/jobs/recommended", { params });
   return res.data;
 }

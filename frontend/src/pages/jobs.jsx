@@ -1,20 +1,59 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import JobCard, { JobCardSkeleton } from "../components/jobs/jobCard";
 import { getRecommendedJobs } from "../services/jobs";
+
+function sortClientJobs(jobs, sortBy) {
+  const copy = [...jobs];
+  if (sortBy === "relevance") {
+    return copy.sort(
+      (a, b) =>
+        (b.matchScore ?? 0) - (a.matchScore ?? 0) ||
+        (b.locationTier ?? 0) - (a.locationTier ?? 0)
+    );
+  }
+  if (sortBy === "skills") {
+    return copy.sort(
+      (a, b) =>
+        (b.skillGap?.skillMatchPercent ?? -1) -
+          (a.skillGap?.skillMatchPercent ?? -1) ||
+        (b.matchScore ?? 0) - (a.matchScore ?? 0) ||
+        (b.locationTier ?? 0) - (a.locationTier ?? 0)
+    );
+  }
+  // "location": target location tier first, then hybrid skill+SBERT match
+  return copy.sort(
+    (a, b) =>
+      (b.locationTier ?? 0) - (a.locationTier ?? 0) ||
+      (b.matchScore ?? 0) - (a.matchScore ?? 0)
+  );
+}
 
 export default function Jobs() {
   const [data, setData] = useState(null);
   const [status, setStatus] = useState("loading"); // loading | ready | error | no-resume
   const [error, setError] = useState("");
+  const [sortBy, setSortBy] = useState("location");
+  const [locationInput, setLocationInput] = useState("");
+  const [activeLocation, setActiveLocation] = useState("");
+  const [onlyLocalOrRemote, setOnlyLocalOrRemote] = useState(false);
 
   useEffect(() => {
-    getRecommendedJobs()
+    let cancelled = false;
+
+    getRecommendedJobs({
+      location: activeLocation || undefined,
+    })
       .then((res) => {
+        if (cancelled) return;
         setData(res);
+        if (!activeLocation && res.location) {
+          setLocationInput(res.location);
+        }
         setStatus("ready");
       })
       .catch((err) => {
+        if (cancelled) return;
         if (err.response?.status === 404) {
           setStatus("no-resume");
         } else {
@@ -22,7 +61,34 @@ export default function Jobs() {
           setError(err.response?.data?.message || "Something went wrong");
         }
       });
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeLocation]);
+
+  const visibleJobs = useMemo(() => {
+    const raw = data?.jobs || [];
+    const filtered = onlyLocalOrRemote
+      ? raw.filter(
+          (job) =>
+            job.locationMatch === "exact" ||
+            job.locationMatch === "country" ||
+            job.locationMatch === "remote"
+        )
+      : raw;
+
+    return sortClientJobs(filtered, sortBy);
+  }, [data, sortBy, onlyLocalOrRemote]);
+
+  function handleLocationSubmit(e) {
+    e.preventDefault();
+    const trimmed = locationInput.trim();
+    if (trimmed && trimmed !== (activeLocation || data?.location)) {
+      setStatus("loading");
+      setActiveLocation(trimmed);
+    }
+  }
 
   if (status === "loading") {
     return (
@@ -66,8 +132,6 @@ export default function Jobs() {
     candidateSkills = [],
     location,
     rankingMode,
-    totalJobs,
-    jobs = [],
   } = data;
 
   return (
@@ -102,10 +166,57 @@ export default function Jobs() {
         ))}
       </ul>
 
-      <h2 className="subhead">{totalJobs} jobs found</h2>
-      <div className="job-grid">
-        {jobs.map((job) => <JobCard key={job.id || job.url} job={job} />)}
+      <div className="jobs-toolbar">
+        <form className="jobs-location-form" onSubmit={handleLocationSubmit}>
+          <label htmlFor="jobs-location-input">Location</label>
+          <input
+            id="jobs-location-input"
+            type="text"
+            className="input jobs-input"
+            value={locationInput}
+            onChange={(e) => setLocationInput(e.target.value)}
+            placeholder="e.g. India, Bengaluru, Remote"
+          />
+          <button type="submit" className="btn btn-ghost btn-sm">
+            Update
+          </button>
+        </form>
+
+        <div className="jobs-toolbar-group">
+          <label className="jobs-toggle">
+            <input
+              type="checkbox"
+              checked={onlyLocalOrRemote}
+              onChange={(e) => setOnlyLocalOrRemote(e.target.checked)}
+            />
+            <span>Only {location || "local"} &amp; Remote</span>
+          </label>
+
+          <label htmlFor="jobs-sort-select">Sort by</label>
+          <select
+            id="jobs-sort-select"
+            className="input jobs-select"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+          >
+            <option value="location">Location + Best Match</option>
+            <option value="relevance">Best Match (AI + Skills)</option>
+            <option value="skills">Highest Skill Fit</option>
+          </select>
+        </div>
       </div>
+
+      <h2 className="subhead">{visibleJobs.length} jobs found</h2>
+      {visibleJobs.length === 0 ? (
+        <div className="empty-state">
+          <h3>No jobs match that filter</h3>
+          <p className="muted">Try unchecking the location filter or updating your target location.</p>
+        </div>
+      ) : (
+        <div className="job-grid">
+          {visibleJobs.map((job) => <JobCard key={job.id || job.url} job={job} />)}
+        </div>
+      )}
     </div>
   );
 }

@@ -8,6 +8,163 @@ const {
 } = require("./embedding.service");
 const { normalizeSkillTerm, textContainsSkill } = require("./skill.service");
 
+const INDIA_LOCATION_TERMS = [
+  "india",
+  "bengaluru",
+  "bangalore",
+  "hyderabad",
+  "pune",
+  "mumbai",
+  "navi mumbai",
+  "thane",
+  "delhi",
+  "new delhi",
+  "ncr",
+  "gurgaon",
+  "gurugram",
+  "noida",
+  "greater noida",
+  "faridabad",
+  "chennai",
+  "kolkata",
+  "ahmedabad",
+  "gandhinagar",
+  "jaipur",
+  "kochi",
+  "cochin",
+  "thiruvananthapuram",
+  "trivandrum",
+  "chandigarh",
+  "indore",
+  "bhopal",
+  "nagpur",
+  "surat",
+  "vadodara",
+  "coimbatore",
+  "visakhapatnam",
+  "vizag",
+  "mysuru",
+  "mysore",
+  "mangaluru",
+  "mangalore",
+  "bhubaneswar",
+  "guwahati",
+  "silchar",
+  "lucknow",
+  "kanpur",
+  "patna",
+  "ranchi",
+  "dehradun",
+  "karnataka",
+  "maharashtra",
+  "telangana",
+  "tamil nadu",
+  "uttar pradesh",
+  "west bengal",
+  "gujarat",
+  "kerala",
+  "assam",
+  "haryana",
+  "punjab",
+  "rajasthan",
+];
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const containsLocationToken = (haystack, token) => {
+  if (!haystack || !token) return false;
+  const pattern = new RegExp(
+    `(?:^|[^a-z])${escapeRegex(token)}(?:$|[^a-z])`,
+    "i"
+  );
+  return pattern.test(haystack);
+};
+
+const isIndianLocation = (loc = "") => {
+  const lower = String(loc || "").toLowerCase();
+  return INDIA_LOCATION_TERMS.some((term) => containsLocationToken(lower, term));
+};
+
+const expandTargetAliases = (targetLocation = "") => {
+  const lower = String(targetLocation || "").toLowerCase().trim();
+  if (!lower) return [];
+  const aliases = [lower];
+  if (lower === "bengaluru" || lower === "bangalore") {
+    aliases.push("bengaluru", "bangalore");
+  } else if (lower === "gurugram" || lower === "gurgaon") {
+    aliases.push("gurugram", "gurgaon");
+  } else if (lower === "delhi" || lower === "new delhi" || lower === "ncr") {
+    aliases.push("delhi", "new delhi", "ncr");
+  }
+  return [...new Set(aliases)];
+};
+
+/**
+ * Score how well a job's location matches the candidate's target location.
+ * Tiers: 4=exact, 3=same country (India), 2=worldwide remote, 1=unknown, 0=other region.
+ */
+const computeLocationMatch = (jobLocation = "", targetLocation = "India") => {
+  const rawJobLoc = String(jobLocation || "").trim();
+  if (!rawJobLoc) {
+    return { locationMatch: "unknown", locationTier: 1, locationScore: 0.3 };
+  }
+
+  const jobLower = rawJobLoc.toLowerCase();
+  const targetLower = String(targetLocation || "India").toLowerCase().trim();
+  const targetAliases = expandTargetAliases(targetLower);
+
+  const exactDirect = targetAliases.some((alias) =>
+    containsLocationToken(jobLower, alias)
+  );
+  const jobIsIndia = isIndianLocation(jobLower);
+  const targetIsIndia = isIndianLocation(targetLower);
+
+  if (exactDirect || (targetLower === "india" && jobIsIndia)) {
+    return { locationMatch: "exact", locationTier: 4, locationScore: 1 };
+  }
+
+  if (targetIsIndia && jobIsIndia) {
+    return { locationMatch: "country", locationTier: 3, locationScore: 0.85 };
+  }
+
+  const hasWorldwideRemote =
+    containsLocationToken(jobLower, "worldwide") ||
+    containsLocationToken(jobLower, "anywhere") ||
+    containsLocationToken(jobLower, "global") ||
+    (jobLower === "remote" || jobLower === "remote (worldwide)");
+
+  if (hasWorldwideRemote) {
+    return { locationMatch: "remote", locationTier: 2, locationScore: 0.6 };
+  }
+
+  // Generic "remote" without explicit global qualifier: treat as remote unless tied to a foreign region
+  if (containsLocationToken(jobLower, "remote")) {
+    const foreignRegionHints = [
+      "usa",
+      "us only",
+      "united states",
+      "uk",
+      "united kingdom",
+      "europe",
+      "eu",
+      "emea",
+      "germany",
+      "canada",
+      "australia",
+      "latam",
+      "apac",
+    ];
+    const restrictedForeign = foreignRegionHints.some((hint) =>
+      containsLocationToken(jobLower, hint)
+    );
+    if (!restrictedForeign) {
+      return { locationMatch: "remote", locationTier: 2, locationScore: 0.6 };
+    }
+  }
+
+  return { locationMatch: "other", locationTier: 0, locationScore: 0 };
+};
+
 /**
  * Compute exact/aliased skill keyword overlap in [0, 1].
  */
@@ -108,8 +265,35 @@ const ensureJobEmbeddings = async (jobs, { embedBatchFn = embedBatch } = {}) => 
   return jobs;
 };
 
+const sortJobsByMode = (jobs, sortBy = "location") => {
+  const copy = [...jobs];
+  if (sortBy === "relevance") {
+    return copy.sort(
+      (a, b) =>
+        (b.matchScore ?? 0) - (a.matchScore ?? 0) ||
+        (b.locationTier ?? 0) - (a.locationTier ?? 0)
+    );
+  }
+  if (sortBy === "skills") {
+    return copy.sort(
+      (a, b) =>
+        (b.skillGap?.skillMatchPercent ?? -1) -
+          (a.skillGap?.skillMatchPercent ?? -1) ||
+        (b.matchScore ?? 0) - (a.matchScore ?? 0) ||
+        (b.locationTier ?? 0) - (a.locationTier ?? 0)
+    );
+  }
+  // Default "location": target location tier first, then hybrid skill+SBERT match
+  return copy.sort(
+    (a, b) =>
+      (b.locationTier ?? 0) - (a.locationTier ?? 0) ||
+      (b.matchScore ?? 0) - (a.matchScore ?? 0)
+  );
+};
+
 /**
- * Rank aggregated jobs using hybrid SBERT cosine similarity + exact skill overlap.
+ * Rank aggregated jobs using hybrid SBERT cosine similarity + exact skill overlap,
+ * with location affinity metadata and configurable sort order.
  * Falls back gracefully to keyword-only ranking if SBERT fails to load.
  */
 const rankJobsForCandidate = async ({
@@ -117,13 +301,15 @@ const rankJobsForCandidate = async ({
   resumeText,
   analysis,
   jobs,
+  targetLocation = "India",
+  sortBy = "location",
   semanticWeight = 0.65,
   keywordWeight = 0.35,
   embedTextFn = embedText,
   embedBatchFn = embedBatch,
 }) => {
   if (!Array.isArray(jobs) || jobs.length === 0) {
-    return { rankingMode: "hybrid-sbert", jobs: [] };
+    return { rankingMode: "hybrid-sbert", sortBy, jobs: [] };
   }
 
   const candidateTerms = [
@@ -170,31 +356,41 @@ const rankJobsForCandidate = async ({
     // Slight confidence adjustment for truncated snippet-only postings
     const confidenceFactor = job.hasFullDescription ? 1 : 0.9;
     const hybridScore = Math.max(0, Math.min(1, rawHybrid * confidenceFactor));
+    const { locationMatch, locationTier, locationScore } = computeLocationMatch(
+      job.location,
+      targetLocation
+    );
 
     const { embedding: _omitEmbedding, ...publicJob } = job;
 
     return {
       ...publicJob,
       matchScore: Math.round(hybridScore * 100),
+      locationMatch,
+      locationTier,
       scoreBreakdown: {
         semantic: Number(semanticScore.toFixed(4)),
         keyword: Number(keywordScore.toFixed(4)),
         hybrid: Number(hybridScore.toFixed(4)),
+        location: Number(locationScore.toFixed(4)),
         matchedKeywords,
       },
     };
   });
 
-  scored.sort((a, b) => b.matchScore - a.matchScore);
+  const sorted = sortJobsByMode(scored, sortBy);
 
   return {
     rankingMode,
-    jobs: scored,
+    sortBy,
+    jobs: sorted,
   };
 };
 
 module.exports = {
   normalizeSkillTerm,
+  computeLocationMatch,
+  sortJobsByMode,
   computeSkillOverlap,
   ensureResumeEmbedding,
   ensureJobEmbeddings,

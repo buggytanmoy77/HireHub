@@ -45,7 +45,18 @@ export default function JobCard({ job }) {
       </header>
 
       <ul className="job-tags">
-        {job.location && <li><Icon name="pin" size={14} />{job.location}</li>}
+        {job.location && (
+          <li
+            className={
+              job.locationMatch === "exact" || job.locationMatch === "country"
+                ? "tag-location-match"
+                : ""
+            }
+          >
+            <Icon name="pin" size={14} />
+            {job.location}
+          </li>
+        )}
         {job.salary && <li><Icon name="wallet" size={14} />{job.salary}</li>}
         {job.type && <li><Icon name="briefcase" size={14} />{job.type}</li>}
         {(job.sourceLabel || job.source) && (

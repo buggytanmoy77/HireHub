@@ -185,3 +185,77 @@ test("rankJobsForCandidate falls back to keyword ranking when SBERT fails", asyn
   assert.equal(result.jobs[0].id, "2");
   assert.ok(result.jobs[0].matchScore > result.jobs[1].matchScore);
 });
+
+test("computeLocationMatch scores Indian cities, Worldwide remote, and foreign locations accurately", () => {
+  const { ranking } = loadRankingWithMockDb();
+
+  assert.equal(ranking.computeLocationMatch("Bengaluru, Karnataka", "India").locationMatch, "exact");
+  assert.equal(ranking.computeLocationMatch("Bengaluru, India", "Bengaluru").locationMatch, "exact");
+  assert.equal(ranking.computeLocationMatch("Hyderabad", "Bengaluru").locationMatch, "country");
+  assert.equal(ranking.computeLocationMatch("Worldwide", "India").locationMatch, "remote");
+  assert.equal(ranking.computeLocationMatch("Berlin, Germany", "India").locationMatch, "other");
+  assert.equal(ranking.computeLocationMatch("Remote (USA only)", "India").locationMatch, "other");
+  // "Indiana" must not match "India"
+  assert.equal(ranking.computeLocationMatch("Indianapolis, Indiana", "India").locationMatch, "other");
+});
+
+test("rankJobsForCandidate prioritizes matching location + skills first when sortBy=location", async () => {
+  const { ranking } = loadRankingWithMockDb();
+
+  const jobs = [
+    {
+      id: "de",
+      title: "Senior Node.js Engineer",
+      location: "Berlin, Germany",
+      description: "Node.js PostgreSQL Express REST APIs Docker",
+      hasFullDescription: true,
+      embedding: [1, 0, 0],
+    },
+    {
+      id: "in-low",
+      title: "Junior Intern",
+      location: "Pune, India",
+      description: "General internship",
+      hasFullDescription: true,
+      embedding: [0.3, 0.9, 0],
+    },
+    {
+      id: "in-high",
+      title: "Backend Node.js Engineer",
+      location: "Bengaluru, India",
+      description: "Node.js PostgreSQL Express REST APIs",
+      hasFullDescription: true,
+      embedding: [0.7, 0.7, 0],
+    },
+    {
+      id: "rem",
+      title: "Remote Node.js Developer",
+      location: "Worldwide",
+      description: "Node.js PostgreSQL Express",
+      hasFullDescription: true,
+      embedding: [0.95, 0.05, 0],
+    },
+  ];
+
+  const byLocation = await ranking.rankJobsForCandidate({
+    resumeId: 7,
+    resumeText: "Node.js developer",
+    analysis: {
+      skills: ["Node.js", "PostgreSQL", "Express", "REST APIs"],
+      keywords: [],
+      embedding: [1, 0, 0],
+    },
+    jobs,
+    targetLocation: "India",
+    sortBy: "location",
+  });
+
+  // India high-match first, India low-match second (both in India), Worldwide Remote third, Berlin last
+  assert.deepEqual(
+    byLocation.jobs.map((j) => j.id),
+    ["in-high", "in-low", "rem", "de"]
+  );
+
+  const byRelevance = ranking.sortJobsByMode(byLocation.jobs, "relevance");
+  assert.equal(byRelevance[0].id, "de");
+});

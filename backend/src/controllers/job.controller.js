@@ -4,7 +4,10 @@ const { getOrCreateResumeAnalysis } = require("../services/ai.service");
 const {
   searchJobsForQueries,
 } = require("../services/job.service");
-const { rankJobsForCandidate } = require("../services/ranking.service");
+const {
+  rankJobsForCandidate,
+  sortJobsByMode,
+} = require("../services/ranking.service");
 const { analyzeJobsSkillGaps } = require("../services/skill.service");
 
 const resolveTargetLocation = ({
@@ -28,10 +31,15 @@ const resolveTargetLocation = ({
   return "India";
 };
 
+const ALLOWED_SORTS = new Set(["location", "relevance", "skills"]);
+
 const getRecommendedJobs = async (req, res) => {
   try {
     const userId = req.user.id;
     const forceRefresh = req.query.refresh === "true";
+    const sortBy = ALLOWED_SORTS.has(req.query.sortBy)
+      ? req.query.sortBy
+      : "location";
 
     // 1. Get user's resume and profile location
     const [resume, profile] = await Promise.all([
@@ -89,12 +97,14 @@ const getRecommendedJobs = async (req, res) => {
       includeExtractedSkills: true,
     });
 
-    // 4. Hybrid re-ranking (SBERT cosine similarity + exact skill overlap)
+    // 4. Hybrid re-ranking (SBERT cosine similarity + exact skill overlap + location tier)
     const { rankingMode, jobs: rankedJobs } = await rankJobsForCandidate({
       resumeId: resume.id,
       resumeText: resume.extractedText,
       analysis,
       jobs: jobResults.jobs,
+      targetLocation: location,
+      sortBy,
     });
 
     // 5. Diagnostic skill-gap analysis
@@ -102,6 +112,9 @@ const getRecommendedJobs = async (req, res) => {
       analysis,
       jobs: rankedJobs,
     });
+
+    const sortedJobs =
+      sortBy === "skills" ? sortJobsByMode(jobsWithGaps, "skills") : jobsWithGaps;
 
     // 6. Return ranked jobs with skill gaps
     return res.status(200).json({
@@ -115,15 +128,17 @@ const getRecommendedJobs = async (req, res) => {
 
       location,
 
+      sortBy,
+
       analysisCached: cached,
 
       rankingMode,
 
       sources: jobResults.sources,
 
-      totalJobs: jobsWithGaps.length,
+      totalJobs: sortedJobs.length,
 
-      jobs: jobsWithGaps,
+      jobs: sortedJobs,
     });
   } catch (error) {
     console.error("Recommended jobs error:", error);
