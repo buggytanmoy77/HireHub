@@ -226,19 +226,29 @@ ${resumeText}
   return JSON.parse(response.output_text);
 };
 
-const formatAnalysisRecord = (record) => ({
-  summary: record.summary,
-  experienceLevel: record.experienceLevel,
-  jobType: record.jobType,
-  preferredLocations: record.preferredLocations,
-  workPreference: record.workPreference,
-  skills: record.skills,
-  keywords: record.keywords,
-  education: record.education,
-  experience: record.experience,
-  suitableRoles: record.suitableRoles,
-  searchQueries: record.searchQueries,
-});
+const formatAnalysisRecord = (record, { includeEmbedding = false } = {}) => {
+  const formatted = {
+    summary: record.summary,
+    experienceLevel: record.experienceLevel,
+    jobType: record.jobType,
+    preferredLocations: record.preferredLocations,
+    workPreference: record.workPreference,
+    skills: record.skills,
+    keywords: record.keywords,
+    education: record.education,
+    experience: record.experience,
+    suitableRoles: record.suitableRoles,
+    searchQueries: record.searchQueries,
+  };
+
+  if (includeEmbedding) {
+    formatted.embedding = Array.isArray(record.embedding)
+      ? record.embedding
+      : [];
+  }
+
+  return formatted;
+};
 
 /**
  * Return cached resume analysis when it matches the current resume timestamp;
@@ -246,7 +256,7 @@ const formatAnalysisRecord = (record) => ({
  */
 const getOrCreateResumeAnalysis = async (
   resume,
-  { forceRefresh = false } = {}
+  { forceRefresh = false, includeEmbedding = false } = {}
 ) => {
   if (!resume || !resume.id) {
     throw new Error("Resume record is required");
@@ -266,7 +276,7 @@ const getOrCreateResumeAnalysis = async (
     existing.resumeUpdatedAt.getTime() === resumeUpdatedAt.getTime()
   ) {
     return {
-      analysis: formatAnalysisRecord(existing),
+      analysis: formatAnalysisRecord(existing, { includeEmbedding }),
       cached: true,
     };
   }
@@ -286,6 +296,7 @@ const getOrCreateResumeAnalysis = async (
     experience: fresh.experience || [],
     suitableRoles: fresh.suitableRoles || [],
     searchQueries: fresh.searchQueries || [],
+    embedding: [],
   };
 
   const saved = await prisma.resumeAnalysis.upsert({
@@ -298,7 +309,7 @@ const getOrCreateResumeAnalysis = async (
   });
 
   return {
-    analysis: formatAnalysisRecord(saved),
+    analysis: formatAnalysisRecord(saved, { includeEmbedding }),
     cached: false,
   };
 };

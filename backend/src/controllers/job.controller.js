@@ -4,6 +4,7 @@ const { getOrCreateResumeAnalysis } = require("../services/ai.service");
 const {
   searchJobsForQueries,
 } = require("../services/job.service");
+const { rankJobsForCandidate } = require("../services/ranking.service");
 
 const resolveTargetLocation = ({
   queryLocation,
@@ -68,6 +69,7 @@ const getRecommendedJobs = async (req, res) => {
     // 2. Load cached analysis or run Gemini once per resume version
     const { analysis, cached } = await getOrCreateResumeAnalysis(resume, {
       forceRefresh,
+      includeEmbedding: true,
     });
 
     // 3. Resolve search location from query, resume preference, profile, or fallback
@@ -82,9 +84,18 @@ const getRecommendedJobs = async (req, res) => {
       location,
       maxQueries: 4,
       resultOnPage: 10,
+      includeEmbedding: true,
     });
 
-    // 4. Return jobs
+    // 4. Hybrid re-ranking (SBERT cosine similarity + exact skill overlap)
+    const { rankingMode, jobs: rankedJobs } = await rankJobsForCandidate({
+      resumeId: resume.id,
+      resumeText: resume.extractedText,
+      analysis,
+      jobs: jobResults.jobs,
+    });
+
+    // 5. Return ranked jobs
     return res.status(200).json({
       message: "Recommended jobs fetched successfully",
 
@@ -96,11 +107,13 @@ const getRecommendedJobs = async (req, res) => {
 
       analysisCached: cached,
 
+      rankingMode,
+
       sources: jobResults.sources,
 
-      totalJobs: jobResults.totalCount,
+      totalJobs: rankedJobs.length,
 
-      jobs: jobResults.jobs,
+      jobs: rankedJobs,
     });
   } catch (error) {
     console.error("Recommended jobs error:", error);
