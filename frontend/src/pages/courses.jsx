@@ -13,12 +13,26 @@ const FORMAT_TABS = [
   { key: "tutorial", label: "Tutorials", countKey: "tutorial" },
 ];
 
+const TYPE_LABELS = {
+  playlist: "Playlist",
+  course: "Course",
+  documentation: "Docs",
+  tutorial: "Tutorial",
+};
+
+const TYPE_ORDER = {
+  playlist: 0,
+  course: 1,
+  tutorial: 2,
+  documentation: 3,
+};
+
 function getSkillMonogram(name = "") {
-  const words = name.trim().split(/[\s./-]+/).filter(Boolean);
+  const words = name.trim().split(/[\s/-]+/).filter(Boolean);
   if (words.length >= 2) {
     return `${words[0][0]}${words[1][0]}`.toUpperCase();
   }
-  return name.slice(0, 2).toUpperCase();
+  return name.replace(/[^a-zA-Z0-9+]/g, "").slice(0, 2).toUpperCase();
 }
 
 function getTypeIconName(type) {
@@ -30,10 +44,13 @@ function getTypeIconName(type) {
 
 function SkillResourceCard({ entry, demandCount }) {
   const [expanded, setExpanded] = useState(false);
-  const resources = entry.resources || [];
-  const visibleResources = expanded ? resources : resources.slice(0, 3);
-  const hiddenCount = Math.max(0, resources.length - 3);
-  const playlistCount = resources.filter((r) => r.type === "playlist").length;
+
+  const sortedResources = [...(entry.resources || [])].sort(
+    (a, b) => (TYPE_ORDER[a.type] ?? 9) - (TYPE_ORDER[b.type] ?? 9)
+  );
+  const visibleResources = expanded ? sortedResources : sortedResources.slice(0, 2);
+  const hiddenCount = Math.max(0, sortedResources.length - 2);
+  const playlistCount = sortedResources.filter((r) => r.type === "playlist").length;
 
   return (
     <article className={`course-skill-card ${typeof demandCount === "number" ? "is-priority" : ""}`}>
@@ -44,7 +61,7 @@ function SkillResourceCard({ entry, demandCount }) {
         <div className="course-skill-title-wrap">
           <h3>{entry.skill}</h3>
           <p className="course-skill-sub">
-            {resources.length} resource{resources.length > 1 ? "s" : ""}
+            {sortedResources.length} resource{sortedResources.length > 1 ? "s" : ""}
             {playlistCount > 0 ? ` · ${playlistCount} playlist${playlistCount > 1 ? "s" : ""}` : ""}
           </p>
         </div>
@@ -57,39 +74,53 @@ function SkillResourceCard({ entry, demandCount }) {
 
       <ul className="resource-list">
         {visibleResources.map((res) => (
-          <li key={res.url} className={`resource-item type-${res.type}`}>
+          <li key={res.url} className={`resource-row type-${res.type}`}>
             <a
               href={res.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="resource-link"
+              className="resource-row-link"
             >
-              <span className="resource-link-main">
-                <span className="resource-type-icon" aria-hidden="true">
-                  <Icon name={getTypeIconName(res.type)} size={16} />
-                </span>
-                <span>{res.title}</span>
+              <span className="resource-row-icon" aria-hidden="true">
+                <Icon name={getTypeIconName(res.type)} size={15} />
               </span>
-              <Icon name="external" size={14} />
+              <span className="resource-row-body">
+                <span className="resource-row-title">{res.title}</span>
+                <span className="resource-row-meta">
+                  <span className={`resource-type-tag is-${res.type}`}>
+                    {TYPE_LABELS[res.type] || res.type}
+                  </span>
+                  <span>{res.provider}</span>
+                  <span>·</span>
+                  <span className="capitalize">{res.difficulty}</span>
+                  {res.isFree && (
+                    <>
+                      <span>·</span>
+                      <span className="resource-free-text">Free</span>
+                    </>
+                  )}
+                </span>
+              </span>
+              <span className="resource-row-ext" aria-hidden="true">
+                <Icon name="external" size={14} />
+              </span>
             </a>
-            <div className="resource-meta">
-              <span className="resource-provider">{res.provider}</span>
-              <span className={`resource-badge is-${res.type}`}>{res.type}</span>
-              <span className="resource-badge">{res.difficulty}</span>
-              {res.isFree && <span className="resource-badge is-free">100% Free</span>}
-            </div>
           </li>
         ))}
       </ul>
 
       {hiddenCount > 0 && (
-        <button
-          type="button"
-          className="course-expand-btn"
-          onClick={() => setExpanded((v) => !v)}
-        >
-          {expanded ? "Show fewer" : `+ Show ${hiddenCount} more`}
-        </button>
+        <div className="course-card-foot">
+          <button
+            type="button"
+            className="course-expand-btn"
+            onClick={() => setExpanded((v) => !v)}
+          >
+            {expanded
+              ? "Show fewer"
+              : `+ ${hiddenCount} more resource${hiddenCount > 1 ? "s" : ""}`}
+          </button>
+        </div>
       )}
     </article>
   );
@@ -260,7 +291,7 @@ export default function Courses() {
                   checked={freeOnly}
                   onChange={(e) => setFreeOnly(e.target.checked)}
                 />
-                <span>100% Free only</span>
+                <span>Free only</span>
               </label>
             </div>
           </div>
