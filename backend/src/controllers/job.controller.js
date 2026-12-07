@@ -96,6 +96,8 @@ const getRecommendedJobs = async (req, res) => {
 
       analysisCached: cached,
 
+      sources: jobResults.sources,
+
       totalJobs: jobResults.totalCount,
 
       jobs: jobResults.jobs,
@@ -133,6 +135,8 @@ const getTrendingJobs = async (req, res) => {
 
     return res.status(200).json({
       message: "Trending jobs fetched successfully",
+
+      sources: jobResults.sources,
 
       totalJobs: jobResults.totalCount,
 

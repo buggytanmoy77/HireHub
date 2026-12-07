@@ -1,213 +1,303 @@
-const he = require("he");
+const prisma = require("../config/db");
+const { cleanDescription } = require("./providers/normalize");
+const joobleProvider = require("./providers/jooble.provider");
+const adzunaProvider = require("./providers/adzuna.provider");
+const remotiveProvider = require("./providers/remotive.provider");
+const arbeitnowProvider = require("./providers/arbeitnow.provider");
+const greenhouseProvider = require("./providers/greenhouse.provider");
 
-/**
- * Clean HTML / HTML entities from a job description.
- *
- * Jooble snippets can contain things like:
- * &nbsp;
- * <b>Intern</b>
- * &lt;b&gt;Intern&lt;/b&gt;
- */
-const cleanDescription = (description = "") => {
-  if (!description || typeof description !== "string") {
-    return "";
+const DEFAULT_PROVIDERS = [
+  joobleProvider,
+  adzunaProvider,
+  remotiveProvider,
+  arbeitnowProvider,
+  greenhouseProvider,
+];
+
+const getActiveProviders = (providers = DEFAULT_PROVIDERS) =>
+  providers.filter((provider) =>
+    typeof provider.isConfigured === "function" ? provider.isConfigured() : true
+  );
+
+const shouldUpgradeDuplicate = (existing, candidate) => {
+  if (!existing.hasFullDescription && candidate.hasFullDescription) {
+    return true;
   }
-
-  return he
-    .decode(description)
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    existing.hasFullDescription === candidate.hasFullDescription &&
+    (candidate.description?.length || 0) > (existing.description?.length || 0) + 80
+  );
 };
 
+/**
+ * Deduplicate normalized jobs by dedupeKey and canonical URL, upgrading
+ * snippet-only entries when a full-description listing matches.
+ */
+const deduplicateJobs = (jobs) => {
+  const uniqueJobs = [];
+  const indexByKey = new Map();
+
+  for (const job of jobs) {
+    const keys = [job.dedupeKey, job.url ? `url:${job.url}` : null].filter(Boolean);
+    let existingIdx;
+
+    for (const key of keys) {
+      if (indexByKey.has(key)) {
+        existingIdx = indexByKey.get(key);
+        break;
+      }
+    }
+
+    if (existingIdx !== undefined) {
+      if (shouldUpgradeDuplicate(uniqueJobs[existingIdx], job)) {
+        uniqueJobs[existingIdx] = job;
+      }
+      for (const key of keys) {
+        indexByKey.set(key, existingIdx);
+      }
+      continue;
+    }
+
+    const idx = uniqueJobs.length;
+    uniqueJobs.push(job);
+    for (const key of keys) {
+      indexByKey.set(key, idx);
+    }
+  }
+
+  return uniqueJobs;
+};
 
 /**
- * Search jobs directly using Jooble.
+ * Batch-persist normalized jobs into PostgreSQL JobListing and attach dbId.
  */
+const persistJobListings = async (jobs) => {
+  if (!Array.isArray(jobs) || jobs.length === 0) {
+    return jobs;
+  }
+
+  try {
+    const dedupeKeys = [...new Set(jobs.map((job) => job.dedupeKey).filter(Boolean))];
+    if (dedupeKeys.length === 0) {
+      return jobs;
+    }
+
+    const existingRows = await prisma.jobListing.findMany({
+      where: { dedupeKey: { in: dedupeKeys } },
+      select: {
+        id: true,
+        dedupeKey: true,
+        hasFullDescription: true,
+        description: true,
+      },
+    });
+
+    const existingMap = new Map(
+      existingRows.map((row) => [row.dedupeKey, row])
+    );
+
+    const toCreate = [];
+    const toUpgrade = [];
+
+    for (const job of jobs) {
+      const existing = existingMap.get(job.dedupeKey);
+      if (!existing) {
+        toCreate.push({
+          dedupeKey: job.dedupeKey,
+          externalId: job.externalId,
+          source: job.source,
+          title: job.title,
+          company: job.company,
+          location: job.location,
+          salary: job.salary,
+          jobType: job.type,
+          description: job.description || "",
+          hasFullDescription: Boolean(job.hasFullDescription),
+          url: job.url,
+          postedAt: job.postedAt || null,
+        });
+      } else if (shouldUpgradeDuplicate(existing, job)) {
+        toUpgrade.push({ id: existing.id, job });
+      }
+    }
+
+    if (toCreate.length > 0) {
+      await prisma.jobListing.createMany({
+        data: toCreate,
+        skipDuplicates: true,
+      });
+    }
+
+    if (toUpgrade.length > 0) {
+      await Promise.allSettled(
+        toUpgrade.map(({ id, job }) =>
+          prisma.jobListing.update({
+            where: { id },
+            data: {
+              source: job.source,
+              description: job.description || "",
+              hasFullDescription: Boolean(job.hasFullDescription),
+              url: job.url,
+              salary: job.salary,
+              jobType: job.type,
+              fetchedAt: new Date(),
+            },
+          })
+        )
+      );
+    }
+
+    const persistedRows = await prisma.jobListing.findMany({
+      where: { dedupeKey: { in: dedupeKeys } },
+      select: { id: true, dedupeKey: true },
+    });
+
+    const idByKey = new Map(
+      persistedRows.map((row) => [row.dedupeKey, row.id])
+    );
+
+    return jobs.map((job) => ({
+      ...job,
+      dbId: idByKey.get(job.dedupeKey) ?? null,
+    }));
+  } catch (error) {
+    console.error("Failed to persist job listings:", error.message);
+    return jobs;
+  }
+};
+
+const summarizeSources = (jobs) => {
+  const counts = {};
+  for (const job of jobs) {
+    counts[job.source] = (counts[job.source] || 0) + 1;
+  }
+  return counts;
+};
+
 const searchJobs = async ({
   keywords,
   location = "India",
   page = 1,
   resultOnPage = 20,
+  providers,
+  persist = true,
 }) => {
   if (!keywords) {
     throw new Error("Job search keywords are required");
   }
 
-  if (!process.env.JOOBLE_API_KEY) {
-    throw new Error("JOOBLE_API_KEY is not configured");
+  const activeProviders = getActiveProviders(providers);
+  if (activeProviders.length === 0) {
+    throw new Error("No job search providers are configured");
   }
 
-  const url = `https://in.jooble.org/api/${process.env.JOOBLE_API_KEY}`;
+  const settled = await Promise.allSettled(
+    activeProviders.map((provider) =>
+      provider.search({ keywords, location, page, limit: resultOnPage })
+    )
+  );
 
-  const response = await fetch(url, {
-    method: "POST",
+  const rawJobs = [];
+  let reportedTotal = 0;
 
-    headers: {
-      "Content-Type": "application/json",
-    },
-
-    body: JSON.stringify({
-      keywords,
-      location,
-      page,
-      ResultOnPage: resultOnPage,
-      companysearch: false,
-    }),
+  settled.forEach((result, idx) => {
+    if (result.status === "fulfilled") {
+      rawJobs.push(...(result.value.jobs || []));
+      reportedTotal += result.value.totalCount || 0;
+    } else {
+      console.error(
+        `Provider "${activeProviders[idx].name}" failed for "${keywords}":`,
+        result.reason?.message || result.reason
+      );
+    }
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-
-    throw new Error(
-      `Jooble API error ${response.status}: ${errorText}`
-    );
-  }
-
-  const data = await response.json();
+  const uniqueJobs = deduplicateJobs(rawJobs);
+  const jobs = persist ? await persistJobListings(uniqueJobs) : uniqueJobs;
 
   return {
-    totalCount: data.totalCount || 0,
-
-    jobs: (data.jobs || []).map((job) => ({
-      id: job.id,
-      title: job.title,
-      company: job.company,
-      location: job.location,
-      salary: job.salary,
-      type: job.type,
-
-      // Clean Jooble HTML/HTML entities here
-      description: cleanDescription(job.snippet),
-
-      source: job.source,
-      url: job.link,
-      updated: job.updated,
-    })),
+    totalCount: reportedTotal || jobs.length,
+    sources: summarizeSources(jobs),
+    jobs,
   };
 };
 
-
-/**
- * Search jobs using multiple AI-generated queries.
- *
- * Example:
- *
- * [
- *   "Backend Developer Intern",
- *   "Node.js Developer",
- *   "Software Development Engineer Intern",
- *   "Junior Backend Engineer"
- * ]
- */
 const searchJobsForQueries = async ({
   queries,
   location = "India",
   maxQueries = 4,
   resultOnPage = 10,
+  providers,
+  persist = true,
 }) => {
   if (!Array.isArray(queries) || queries.length === 0) {
     throw new Error("At least one job search query is required");
   }
 
-  /**
-   * Remove:
-   * - invalid queries
-   * - empty queries
-   * - duplicate queries
-   */
   const uniqueQueries = [
     ...new Set(
       queries
-        .filter(
-          (query) =>
-            typeof query === "string" &&
-            query.trim().length > 0
-        )
+        .filter((query) => typeof query === "string" && query.trim().length > 0)
         .map((query) => query.trim())
     ),
   ];
 
-  /**
-   * Limit the number of Jooble API calls.
-   */
   const selectedQueries = uniqueQueries.slice(0, maxQueries);
-
   if (selectedQueries.length === 0) {
     throw new Error("No valid job search queries found");
   }
 
-  /**
-   * Search all queries.
-   *
-   * Promise.allSettled is used so that if one
-   * Jooble request fails, the other searches
-   * can still return results.
-   */
-  const results = await Promise.allSettled(
-    selectedQueries.map((query) =>
-      searchJobs({
-        keywords: query,
-        location,
-        page: 1,
-        resultOnPage,
-      })
-    )
-  );
+  const activeProviders = getActiveProviders(providers);
+  if (activeProviders.length === 0) {
+    throw new Error("No job search providers are configured");
+  }
 
+  const tasks = [];
+  for (const query of selectedQueries) {
+    for (const provider of activeProviders) {
+      tasks.push({
+        query,
+        providerName: provider.name,
+        promise: provider.search({
+          keywords: query,
+          location,
+          page: 1,
+          limit: resultOnPage,
+        }),
+      });
+    }
+  }
+
+  const settled = await Promise.allSettled(tasks.map((t) => t.promise));
   const allJobs = [];
 
-  /**
-   * Collect successful results.
-   */
-  results.forEach((result, index) => {
+  settled.forEach((result, index) => {
     if (result.status === "fulfilled") {
-      allJobs.push(...result.value.jobs);
+      allJobs.push(...(result.value.jobs || []));
     } else {
+      const { query, providerName } = tasks[index];
       console.error(
-        `Job search failed for query "${selectedQueries[index]}":`,
-        result.reason
+        `Job search failed [${providerName}] for query "${query}":`,
+        result.reason?.message || result.reason
       );
     }
   });
 
-  /**
-   * Remove duplicate jobs.
-   *
-   * Prefer:
-   * 1. Jooble job ID
-   * 2. Job URL
-   * 3. title + company + location
-   */
-  const uniqueJobs = [];
-  const seen = new Set();
-
-  for (const job of allJobs) {
-    const key =
-      job.id ||
-      job.url ||
-      `${job.title}-${job.company}-${job.location}`
-        .toLowerCase()
-        .replace(/\s+/g, " ")
-        .trim();
-
-    if (seen.has(key)) {
-      continue;
-    }
-
-    seen.add(key);
-    uniqueJobs.push(job);
-  }
+  const uniqueJobs = deduplicateJobs(allJobs);
+  const jobs = persist ? await persistJobListings(uniqueJobs) : uniqueJobs;
 
   return {
     queries: selectedQueries,
-    totalCount: uniqueJobs.length,
-    jobs: uniqueJobs,
+    sources: summarizeSources(jobs),
+    totalCount: jobs.length,
+    jobs,
   };
 };
 
-
 module.exports = {
+  cleanDescription,
+  deduplicateJobs,
+  persistJobListings,
   searchJobs,
   searchJobsForQueries,
 };
