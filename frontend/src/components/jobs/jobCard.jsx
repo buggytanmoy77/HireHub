@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Icon from "../icons";
 import "./jobs.css";
 
@@ -17,6 +18,8 @@ function timeAgo(dateString) {
 }
 
 export default function JobCard({ job }) {
+  const [showResources, setShowResources] = useState(false);
+
   const description = toPlainText(job.description);
   const posted = job.updated ? timeAgo(job.updated) : "";
   const company = job.company || "Company undisclosed";
@@ -25,6 +28,7 @@ export default function JobCard({ job }) {
   const matched = skillGap?.matchedSkills || [];
   const missing = skillGap?.missingSkills || [];
   const requiredCount = skillGap?.requiredSkills?.length || 0;
+  const upskilling = job.upskilling || [];
 
   return (
     <article className="job-card">
@@ -99,6 +103,43 @@ export default function JobCard({ job }) {
               </li>
             )}
           </ul>
+
+          {upskilling.length > 0 && (
+            <div className="upskill-box">
+              <button
+                type="button"
+                className="upskill-toggle"
+                onClick={() => setShowResources((v) => !v)}
+              >
+                {showResources
+                  ? "Hide learning resources"
+                  : `Bridge ${upskilling.length} skill gap${upskilling.length > 1 ? "s" : ""}`}
+              </button>
+
+              {showResources && (
+                <ul className="upskill-list">
+                  {upskilling.map((item) => (
+                    <li key={item.slug} className="upskill-item">
+                      <strong>{item.skill}</strong>
+                      <div className="upskill-links">
+                        {item.resources.slice(0, 2).map((res) => (
+                          <a
+                            key={res.url}
+                            href={res.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="upskill-link"
+                          >
+                            {res.title} <span>({res.provider})</span>
+                          </a>
+                        ))}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
       )}
 

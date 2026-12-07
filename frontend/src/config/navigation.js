@@ -14,11 +14,6 @@ export const NAV_LINKS = [
 // Each renders the shared "coming soon" page.
 export const PLACEHOLDER_PAGES = [
   {
-    path: "/courses",
-    title: "Courses",
-    description: "Curated learning paths that close the exact skill gaps found in your resume.",
-  },
-  {
     path: "/interview-prep",
     title: "Interview Prep",
     description: "Role-specific practice questions and mock interviews, matched to the jobs you apply for.",

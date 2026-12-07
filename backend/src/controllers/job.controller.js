@@ -9,6 +9,7 @@ const {
   sortJobsByMode,
 } = require("../services/ranking.service");
 const { analyzeJobsSkillGaps } = require("../services/skill.service");
+const { attachUpskillingToJobs } = require("../services/course.service");
 
 const resolveTargetLocation = ({
   queryLocation,
@@ -116,7 +117,10 @@ const getRecommendedJobs = async (req, res) => {
     const sortedJobs =
       sortBy === "skills" ? sortJobsByMode(jobsWithGaps, "skills") : jobsWithGaps;
 
-    // 6. Return ranked jobs with skill gaps
+    // 6. Attach curated upskilling pathways for each job's missing skills
+    const enrichedJobs = await attachUpskillingToJobs(sortedJobs);
+
+    // 7. Return ranked jobs with skill gaps and upskilling pathways
     return res.status(200).json({
       message: "Recommended jobs fetched successfully",
 
@@ -136,9 +140,9 @@ const getRecommendedJobs = async (req, res) => {
 
       sources: jobResults.sources,
 
-      totalJobs: sortedJobs.length,
+      totalJobs: enrichedJobs.length,
 
-      jobs: sortedJobs,
+      jobs: enrichedJobs,
     });
   } catch (error) {
     console.error("Recommended jobs error:", error);

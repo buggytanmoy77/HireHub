@@ -258,6 +258,50 @@
   cursor: pointer;
 }
 
+.upskill-box {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+.upskill-toggle {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--signal-strong);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.upskill-toggle:hover { text-decoration: underline; }
+.upskill-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.upskill-item {
+  font-size: 0.8rem;
+}
+.upskill-item strong {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.upskill-links {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.upskill-link {
+  color: var(--signal-strong);
+  text-decoration: none;
+  font-weight: 500;
+}
+.upskill-link span { color: var(--slate); font-weight: 400; }
+.upskill-link:hover { text-decoration: underline; }
+
 /* Skeleton */
 .sk {
   display: block;
