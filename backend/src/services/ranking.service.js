@@ -6,68 +6,7 @@ const {
   embedText,
   embedBatch,
 } = require("./embedding.service");
-
-const SKILL_ALIASES = {
-  js: "javascript",
-  ts: "typescript",
-  py: "python",
-  "node.js": "nodejs",
-  "node js": "nodejs",
-  node: "nodejs",
-  "react.js": "react",
-  reactjs: "react",
-  "next.js": "nextjs",
-  "vue.js": "vue",
-  vuejs: "vue",
-  "express.js": "express",
-  expressjs: "express",
-  postgres: "postgresql",
-  psql: "postgresql",
-  mongo: "mongodb",
-  k8s: "kubernetes",
-  "c++": "cpp",
-  "c#": "csharp",
-  "rest api": "rest apis",
-  restful: "rest apis",
-  ml: "machine learning",
-  dl: "deep learning",
-  ai: "artificial intelligence",
-  genai: "generative ai",
-};
-
-const normalizeSkillTerm = (term = "") => {
-  const cleaned = String(term || "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-  return SKILL_ALIASES[cleaned] || cleaned;
-};
-
-const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-const textContainsSkill = (haystack, rawTerm) => {
-  const normalized = normalizeSkillTerm(rawTerm);
-  if (!normalized) return false;
-
-  const variants = new Set([String(rawTerm).toLowerCase().trim(), normalized]);
-  for (const [alias, canonical] of Object.entries(SKILL_ALIASES)) {
-    if (canonical === normalized) {
-      variants.add(alias);
-    }
-  }
-
-  for (const variant of variants) {
-    if (!variant) continue;
-    const pattern = new RegExp(
-      `(?:^|[^a-z0-9])${escapeRegex(variant)}(?:$|[^a-z0-9])`,
-      "i"
-    );
-    if (pattern.test(haystack)) {
-      return true;
-    }
-  }
-  return false;
-};
+const { normalizeSkillTerm, textContainsSkill } = require("./skill.service");
 
 /**
  * Compute exact/aliased skill keyword overlap in [0, 1].

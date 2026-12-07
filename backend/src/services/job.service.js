@@ -71,7 +71,10 @@ const deduplicateJobs = (jobs) => {
 /**
  * Batch-persist normalized jobs into PostgreSQL JobListing and attach dbId.
  */
-const persistJobListings = async (jobs, { includeEmbedding = false } = {}) => {
+const persistJobListings = async (
+  jobs,
+  { includeEmbedding = false, includeExtractedSkills = false } = {}
+) => {
   if (!Array.isArray(jobs) || jobs.length === 0) {
     return jobs;
   }
@@ -141,6 +144,7 @@ const persistJobListings = async (jobs, { includeEmbedding = false } = {}) => {
               salary: job.salary,
               jobType: job.type,
               embedding: [],
+              extractedSkills: [],
               fetchedAt: new Date(),
             },
           })
@@ -148,11 +152,13 @@ const persistJobListings = async (jobs, { includeEmbedding = false } = {}) => {
       );
     }
 
+    const selectFields = { id: true, dedupeKey: true };
+    if (includeEmbedding) selectFields.embedding = true;
+    if (includeExtractedSkills) selectFields.extractedSkills = true;
+
     const persistedRows = await prisma.jobListing.findMany({
       where: { dedupeKey: { in: dedupeKeys } },
-      select: includeEmbedding
-        ? { id: true, dedupeKey: true, embedding: true }
-        : { id: true, dedupeKey: true },
+      select: selectFields,
     });
 
     const rowByKey = new Map(
@@ -167,6 +173,11 @@ const persistJobListings = async (jobs, { includeEmbedding = false } = {}) => {
       };
       if (includeEmbedding) {
         next.embedding = Array.isArray(row?.embedding) ? row.embedding : [];
+      }
+      if (includeExtractedSkills) {
+        next.extractedSkills = Array.isArray(row?.extractedSkills)
+          ? row.extractedSkills
+          : [];
       }
       return next;
     });
@@ -240,6 +251,7 @@ const searchJobsForQueries = async ({
   providers,
   persist = true,
   includeEmbedding = false,
+  includeExtractedSkills = false,
 }) => {
   if (!Array.isArray(queries) || queries.length === 0) {
     throw new Error("At least one job search query is required");
@@ -296,7 +308,10 @@ const searchJobsForQueries = async ({
 
   const uniqueJobs = deduplicateJobs(allJobs);
   const jobs = persist
-    ? await persistJobListings(uniqueJobs, { includeEmbedding })
+    ? await persistJobListings(uniqueJobs, {
+        includeEmbedding,
+        includeExtractedSkills,
+      })
     : uniqueJobs;
 
   return {

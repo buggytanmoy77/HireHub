@@ -5,6 +5,7 @@ const {
   searchJobsForQueries,
 } = require("../services/job.service");
 const { rankJobsForCandidate } = require("../services/ranking.service");
+const { analyzeJobsSkillGaps } = require("../services/skill.service");
 
 const resolveTargetLocation = ({
   queryLocation,
@@ -85,6 +86,7 @@ const getRecommendedJobs = async (req, res) => {
       maxQueries: 4,
       resultOnPage: 10,
       includeEmbedding: true,
+      includeExtractedSkills: true,
     });
 
     // 4. Hybrid re-ranking (SBERT cosine similarity + exact skill overlap)
@@ -95,11 +97,19 @@ const getRecommendedJobs = async (req, res) => {
       jobs: jobResults.jobs,
     });
 
-    // 5. Return ranked jobs
+    // 5. Diagnostic skill-gap analysis
+    const jobsWithGaps = await analyzeJobsSkillGaps({
+      analysis,
+      jobs: rankedJobs,
+    });
+
+    // 6. Return ranked jobs with skill gaps
     return res.status(200).json({
       message: "Recommended jobs fetched successfully",
 
       roles: analysis.suitableRoles,
+
+      candidateSkills: analysis.skills,
 
       queries: jobResults.queries,
 
@@ -111,9 +121,9 @@ const getRecommendedJobs = async (req, res) => {
 
       sources: jobResults.sources,
 
-      totalJobs: rankedJobs.length,
+      totalJobs: jobsWithGaps.length,
 
-      jobs: rankedJobs,
+      jobs: jobsWithGaps,
     });
   } catch (error) {
     console.error("Recommended jobs error:", error);

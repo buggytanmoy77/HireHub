@@ -61,13 +61,35 @@ export default function Jobs() {
     );
   }
 
-  const { roles, totalJobs, jobs } = data;
+  const {
+    roles = [],
+    candidateSkills = [],
+    location,
+    rankingMode,
+    totalJobs,
+    jobs = [],
+  } = data;
 
   return (
     <div className="shell page-pad">
       <div className="page-head">
         <h1>Your recommended jobs</h1>
         <p className="lede">Based on your resume, these roles are a strong fit.</p>
+        <div className="jobs-meta-strip">
+          {location && <span className="jobs-meta-pill">Location: {location}</span>}
+          {rankingMode && (
+            <span className="jobs-meta-pill">
+              {rankingMode === "hybrid-sbert"
+                ? "Ranked with SBERT + Skill Match"
+                : "Ranked by Skill Match"}
+            </span>
+          )}
+          {candidateSkills.length > 0 && (
+            <span className="jobs-meta-pill">
+              {candidateSkills.length} verified resume skills
+            </span>
+          )}
+        </div>
       </div>
 
       <h2 className="subhead">Suggested roles</h2>

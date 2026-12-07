@@ -94,6 +94,114 @@
 }
 .job-link:hover { text-decoration: underline; }
 
+/* Match & Skill-Gap Indicators */
+.match-pill {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.match-pill.is-high {
+  background: #E7F4ED;
+  color: var(--success);
+}
+.match-pill.is-mid {
+  background: var(--signal-soft);
+  color: var(--signal-strong);
+}
+
+.job-tags li.tag-source {
+  text-transform: capitalize;
+  color: var(--slate);
+}
+
+.job-skill-gap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.skill-gap-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  color: var(--slate);
+}
+.skill-gap-head strong { color: var(--ink); }
+
+.skill-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.skill-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--success);
+  transition: width 0.25s ease;
+}
+
+.skill-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.skill-chip {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+.skill-chip.is-matched {
+  background: #E7F4ED;
+  color: var(--success);
+}
+.skill-chip.is-missing {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.skill-chip.is-more {
+  background: var(--surface-2);
+  color: var(--slate);
+}
+.skill-gap-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--slate);
+  font-style: italic;
+}
+
+.jobs-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.jobs-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
 /* Skeleton */
 .sk {
   display: block;

@@ -20,6 +20,11 @@ export default function JobCard({ job }) {
   const description = toPlainText(job.description);
   const posted = job.updated ? timeAgo(job.updated) : "";
   const company = job.company || "Company undisclosed";
+  const matchScore = typeof job.matchScore === "number" ? job.matchScore : null;
+  const skillGap = job.skillGap || null;
+  const matched = skillGap?.matchedSkills || [];
+  const missing = skillGap?.missingSkills || [];
+  const requiredCount = skillGap?.requiredSkills?.length || 0;
 
   return (
     <article className="job-card">
@@ -29,15 +34,68 @@ export default function JobCard({ job }) {
           <h3>{toPlainText(job.title)}</h3>
           <p>{company}</p>
         </div>
+        {matchScore !== null && (
+          <span
+            className={`match-pill ${matchScore >= 70 ? "is-high" : matchScore >= 45 ? "is-mid" : ""}`}
+            title="Hybrid SBERT + skill overlap score"
+          >
+            {matchScore}% match
+          </span>
+        )}
       </header>
 
       <ul className="job-tags">
         {job.location && <li><Icon name="pin" size={14} />{job.location}</li>}
         {job.salary && <li><Icon name="wallet" size={14} />{job.salary}</li>}
         {job.type && <li><Icon name="briefcase" size={14} />{job.type}</li>}
+        {(job.sourceLabel || job.source) && (
+          <li className="tag-source">{job.sourceLabel || job.source}</li>
+        )}
       </ul>
 
       {description && <p className="job-card-desc">{description}</p>}
+
+      {skillGap && requiredCount > 0 && (
+        <div className="job-skill-gap">
+          <div className="skill-gap-head">
+            <span>
+              Skills: <strong>{matched.length}/{requiredCount}</strong> matched
+            </span>
+            {typeof skillGap.skillMatchPercent === "number" && (
+              <span>{skillGap.skillMatchPercent}% fit</span>
+            )}
+          </div>
+          <div className="skill-bar" aria-hidden="true">
+            <span
+              className="skill-bar-fill"
+              style={{ width: `${skillGap.skillMatchPercent ?? 0}%` }}
+            />
+          </div>
+          <ul className="skill-chips">
+            {matched.slice(0, 4).map((skill) => (
+              <li key={`m-${skill}`} className="skill-chip is-matched">
+                ✓ {skill}
+              </li>
+            ))}
+            {missing.slice(0, 4).map((skill) => (
+              <li key={`g-${skill}`} className="skill-chip is-missing">
+                + {skill}
+              </li>
+            ))}
+            {matched.length + missing.length > 8 && (
+              <li className="skill-chip is-more">
+                +{matched.length + missing.length - 8} more
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+
+      {skillGap && requiredCount === 0 && job.hasFullDescription === false && (
+        <p className="skill-gap-note">
+          Snippet preview — open full posting for detailed requirements.
+        </p>
+      )}
 
       <footer className="job-card-foot">
         <span className="job-posted">
