@@ -68,6 +68,13 @@ const uploadResume = async (req, res) => {
       },
     });
 
+    // Invalidate any cached AI analysis for the previous resume version
+    await prisma.resumeAnalysis.deleteMany({
+      where: {
+        resumeId: resume.id,
+      },
+    });
+
     // 6. Send response
     return res.status(200).json({
       message: "Resume uploaded successfully",

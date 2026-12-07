@@ -1,4 +1,5 @@
 const { GoogleGenAI } = require("@google/genai");
+const prisma = require("../config/db");
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -225,6 +226,84 @@ ${resumeText}
   return JSON.parse(response.output_text);
 };
 
+const formatAnalysisRecord = (record) => ({
+  summary: record.summary,
+  experienceLevel: record.experienceLevel,
+  jobType: record.jobType,
+  preferredLocations: record.preferredLocations,
+  workPreference: record.workPreference,
+  skills: record.skills,
+  keywords: record.keywords,
+  education: record.education,
+  experience: record.experience,
+  suitableRoles: record.suitableRoles,
+  searchQueries: record.searchQueries,
+});
+
+/**
+ * Return cached resume analysis when it matches the current resume timestamp;
+ * otherwise analyze with Gemini and persist in PostgreSQL.
+ */
+const getOrCreateResumeAnalysis = async (
+  resume,
+  { forceRefresh = false } = {}
+) => {
+  if (!resume || !resume.id) {
+    throw new Error("Resume record is required");
+  }
+  if (!resume.extractedText || !resume.extractedText.trim()) {
+    throw new Error("Resume text is required");
+  }
+
+  const resumeUpdatedAt = new Date(resume.updatedAt);
+  const existing = await prisma.resumeAnalysis.findUnique({
+    where: { resumeId: resume.id },
+  });
+
+  if (
+    existing &&
+    !forceRefresh &&
+    existing.resumeUpdatedAt.getTime() === resumeUpdatedAt.getTime()
+  ) {
+    return {
+      analysis: formatAnalysisRecord(existing),
+      cached: true,
+    };
+  }
+
+  const fresh = await analyzeResume(resume.extractedText);
+
+  const payload = {
+    resumeUpdatedAt,
+    summary: fresh.summary,
+    experienceLevel: fresh.experienceLevel,
+    jobType: fresh.jobType || [],
+    preferredLocations: fresh.preferredLocations || [],
+    workPreference: fresh.workPreference || "unspecified",
+    skills: fresh.skills || [],
+    keywords: fresh.keywords || [],
+    education: fresh.education || [],
+    experience: fresh.experience || [],
+    suitableRoles: fresh.suitableRoles || [],
+    searchQueries: fresh.searchQueries || [],
+  };
+
+  const saved = await prisma.resumeAnalysis.upsert({
+    where: { resumeId: resume.id },
+    update: payload,
+    create: {
+      resumeId: resume.id,
+      ...payload,
+    },
+  });
+
+  return {
+    analysis: formatAnalysisRecord(saved),
+    cached: false,
+  };
+};
+
 module.exports = {
   analyzeResume,
+  getOrCreateResumeAnalysis,
 };

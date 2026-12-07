@@ -6,26 +6,36 @@ datasource db {
   provider = "postgresql"
 }
 
+enum ApplicationStatus {
+  SAVED
+  APPLIED
+  UNDER_REVIEW
+  INTERVIEW
+  OFFER
+  REJECTED
+}
+
 model User {
   id       Int    @id @default(autoincrement())
   name     String
   email    String @unique
   password String
 
-  profile  Profile?
-  resume   Resume?
+  profile      Profile?
+  resume       Resume?
+  applications Application[]
 }
 
 model Profile {
-  id          Int     @id @default(autoincrement())
-  userId      Int     @unique
-  phone       String?
-  location    String?
-  bio         String?
-  skills      String?
-  experience  Int?
+  id         Int     @id @default(autoincrement())
+  userId     Int     @unique
+  phone      String?
+  location   String?
+  bio        String?
+  skills     String?
+  experience Int?
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Resume {
@@ -38,5 +48,106 @@ model Resume {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analysis ResumeAnalysis?
+}
+
+model ResumeAnalysis {
+  id                 Int      @id @default(autoincrement())
+  resumeId           Int      @unique
+  resumeUpdatedAt    DateTime
+  summary            String
+  experienceLevel    String
+  jobType            String[]
+  preferredLocations String[]
+  workPreference     String
+  skills             String[]
+  keywords           String[]
+  education          String[]
+  experience         Json
+  suitableRoles      Json
+  searchQueries      String[]
+  embedding          Float[]  @default([])
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+}
+
+model JobListing {
+  id                 Int      @id @default(autoincrement())
+  dedupeKey          String   @unique
+  externalId         String?
+  source             String
+  title              String
+  company            String?
+  location           String?
+  salary             String?
+  jobType            String?
+  description        String
+  hasFullDescription Boolean  @default(false)
+  url                String?
+  extractedSkills    String[] @default([])
+  embedding          Float[]  @default([])
+  postedAt           DateTime?
+  fetchedAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  applications Application[]
+}
+
+model Skill {
+  id        Int                @id @default(autoincrement())
+  slug      String             @unique
+  name      String
+  aliases   String[]           @default([])
+  resources LearningResource[]
+  createdAt DateTime           @default(now())
+}
+
+model LearningResource {
+  id         Int      @id @default(autoincrement())
+  skillId    Int
+  title      String
+  url        String
+  provider   String
+  type       String
+  difficulty String   @default("beginner")
+  isFree     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([skillId, url])
+}
+
+model Application {
+  id           Int               @id @default(autoincrement())
+  userId       Int
+  jobListingId Int?
+  jobTitle     String
+  company      String?
+  location     String?
+  jobUrl       String?
+  source       String?
+  status       ApplicationStatus @default(SAVED)
+  notes        String?
+  appliedAt    DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobListing JobListing? @relation(fields: [jobListingId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+}
+
+model QueryCache {
+  id        Int      @id @default(autoincrement())
+  cacheKey  String   @unique
+  results   Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
 }

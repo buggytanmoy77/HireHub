@@ -1,9 +1,10 @@
 const prisma = require("../config/db");
-const { analyzeResume } = require("../services/ai.service");
+const { getOrCreateResumeAnalysis } = require("../services/ai.service");
 
 const analyzeUserResume = async (req, res) => {
   try {
     const userId = req.user.id;
+    const forceRefresh = req.query.refresh === "true";
 
     // Get the logged-in user's resume
     const resume = await prisma.resume.findUnique({
@@ -13,6 +14,7 @@ const analyzeUserResume = async (req, res) => {
       select: {
         id: true,
         extractedText: true,
+        updatedAt: true,
       },
     });
 
@@ -28,11 +30,14 @@ const analyzeUserResume = async (req, res) => {
       });
     }
 
-    // Send resume text to AI
-    const analysis = await analyzeResume(resume.extractedText);
+    // Use cached analysis unless resume changed or refresh is requested
+    const { analysis, cached } = await getOrCreateResumeAnalysis(resume, {
+      forceRefresh,
+    });
 
     return res.status(200).json({
       message: "Resume analyzed successfully",
+      cached,
       analysis,
     });
   } catch (error) {

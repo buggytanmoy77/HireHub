@@ -1,23 +1,57 @@
 const prisma = require("../config/db");
 
-const { analyzeResume } = require("../services/ai.service");
+const { getOrCreateResumeAnalysis } = require("../services/ai.service");
 const {
   searchJobsForQueries,
 } = require("../services/job.service");
 
+const resolveTargetLocation = ({
+  queryLocation,
+  preferredLocations,
+  profileLocation,
+}) => {
+  const candidates = [
+    queryLocation,
+    Array.isArray(preferredLocations) ? preferredLocations[0] : null,
+    profileLocation,
+    "India",
+  ];
+
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim().length > 0) {
+      return candidate.trim();
+    }
+  }
+
+  return "India";
+};
+
 const getRecommendedJobs = async (req, res) => {
   try {
     const userId = req.user.id;
+    const forceRefresh = req.query.refresh === "true";
 
-    // 1. Get user's resume
-    const resume = await prisma.resume.findUnique({
-      where: {
-        userId,
-      },
-      select: {
-        extractedText: true,
-      },
-    });
+    // 1. Get user's resume and profile location
+    const [resume, profile] = await Promise.all([
+      prisma.resume.findUnique({
+        where: {
+          userId,
+        },
+        select: {
+          id: true,
+          extractedText: true,
+          updatedAt: true,
+        },
+      }),
+      prisma.profile.findUnique({
+        where: {
+          userId,
+        },
+        select: {
+          location: true,
+        },
+      }),
+    ]);
 
     if (!resume) {
       return res.status(404).json({
@@ -31,15 +65,21 @@ const getRecommendedJobs = async (req, res) => {
       });
     }
 
-    // 2. Analyze resume with Gemini
-    const analysis = await analyzeResume(
-      resume.extractedText
-    );
+    // 2. Load cached analysis or run Gemini once per resume version
+    const { analysis, cached } = await getOrCreateResumeAnalysis(resume, {
+      forceRefresh,
+    });
 
-    // 3. Search jobs using multiple AI-generated queries
+    // 3. Resolve search location from query, resume preference, profile, or fallback
+    const location = resolveTargetLocation({
+      queryLocation: req.query.location,
+      preferredLocations: analysis.preferredLocations,
+      profileLocation: profile?.location,
+    });
+
     const jobResults = await searchJobsForQueries({
       queries: analysis.searchQueries,
-      location: "India",
+      location,
       maxQueries: 4,
       resultOnPage: 10,
     });
@@ -51,6 +91,10 @@ const getRecommendedJobs = async (req, res) => {
       roles: analysis.suitableRoles,
 
       queries: jobResults.queries,
+
+      location,
+
+      analysisCached: cached,
 
       totalJobs: jobResults.totalCount,
 
