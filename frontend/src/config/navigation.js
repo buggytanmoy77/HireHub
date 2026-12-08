@@ -1,15 +1,31 @@
 // Single source of truth for site navigation.
-// To ship a new section: add a real route in App.jsx and remove its entry
-// from PLACEHOLDER_PAGES — the navbar and footer pick it up automatically.
 
-export const NAV_LINKS = [
+export const CANDIDATE_NAV_LINKS = [
   { label: "Home", to: "/", end: true },
   { label: "Jobs", to: "/jobs" },
   { label: "Applications", to: "/applications" },
   { label: "Courses", to: "/courses" },
   { label: "Resume", to: "/resume" },
-  { label: "Interview Prep", to: "/interview-prep" },
 ];
+
+export const GUEST_NAV_LINKS = [
+  { label: "Home", to: "/", end: true },
+  { label: "Jobs", to: "/jobs" },
+  { label: "Courses", to: "/courses" },
+  { label: "Resume", to: "/resume" },
+];
+
+export const RECRUITER_NAV_LINKS = [
+  { label: "Recruiter Portal", to: "/recruiter" },
+];
+
+export function getNavLinks(user) {
+  if (!user) return GUEST_NAV_LINKS;
+  if (user.role === "RECRUITER") return RECRUITER_NAV_LINKS;
+  return CANDIDATE_NAV_LINKS;
+}
+
+export const NAV_LINKS = CANDIDATE_NAV_LINKS;
 
 // Sections that are part of the product structure but not built yet.
 // Each renders the shared "coming soon" page.
@@ -49,7 +65,6 @@ export const FOOTER_COLUMNS = [
       { label: "Applications", to: "/applications" },
       { label: "Courses", to: "/courses" },
       { label: "Resume", to: "/resume" },
-      { label: "Interview Prep", to: "/interview-prep" },
     ],
   },
   {
@@ -67,6 +82,19 @@ export const FOOTER_COLUMNS = [
     ],
   },
 ];
+
+export function getFooterColumns(user) {
+  if (user?.role === "RECRUITER") {
+    return [
+      {
+        heading: "Recruiting",
+        links: [{ label: "Recruiter Portal", to: "/recruiter" }],
+      },
+      ...FOOTER_COLUMNS.slice(1),
+    ];
+  }
+  return FOOTER_COLUMNS;
+}
 
 // Replace "#" with the real profile URLs once they exist.
 export const SOCIAL_LINKS = [

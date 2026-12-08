@@ -24,10 +24,38 @@ export default function App() {
             <Route index element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
-            <Route path="/resume" element={<ProtectedRoute><ResumeUpload /></ProtectedRoute>} />
-            <Route path="/jobs" element={<ProtectedRoute><Jobs /></ProtectedRoute>} />
-            <Route path="/applications" element={<ProtectedRoute><Applications /></ProtectedRoute>} />
-            <Route path="/recruiter" element={<ProtectedRoute><Recruiter /></ProtectedRoute>} />
+            <Route
+              path="/resume"
+              element={
+                <ProtectedRoute allowedRoles={["CANDIDATE"]}>
+                  <ResumeUpload />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/jobs"
+              element={
+                <ProtectedRoute allowedRoles={["CANDIDATE"]}>
+                  <Jobs />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/applications"
+              element={
+                <ProtectedRoute allowedRoles={["CANDIDATE"]}>
+                  <Applications />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/recruiter"
+              element={
+                <ProtectedRoute allowedRoles={["RECRUITER"]}>
+                  <Recruiter />
+                </ProtectedRoute>
+              }
+            />
             <Route path="/courses" element={<Courses />} />
 
             {PLACEHOLDER_PAGES.map((page) => (

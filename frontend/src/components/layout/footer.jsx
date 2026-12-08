@@ -1,16 +1,21 @@
 import { Link } from "react-router-dom";
-import { FOOTER_COLUMNS, SOCIAL_LINKS } from "../../config/navigation";
+import { useAuth } from "../../context/authContext";
+import { getFooterColumns, SOCIAL_LINKS } from "../../config/navigation";
 import Icon from "../icons";
 import Logo from "./logo";
 
 const YEAR = new Date().getFullYear();
 
 export default function Footer() {
+  const { user } = useAuth();
+  const columns = getFooterColumns(user);
+  const homeTo = user?.role === "RECRUITER" ? "/recruiter" : "/";
+
   return (
     <footer className="site-footer">
       <div className="shell footer-grid">
         <div className="footer-brand">
-          <Link to="/" className="brand brand-inverse">
+          <Link to={homeTo} className="brand brand-inverse">
             <Logo />
             <span>HireHub</span>
           </Link>
@@ -29,7 +34,7 @@ export default function Footer() {
           </ul>
         </div>
 
-        {FOOTER_COLUMNS.map((col) => (
+        {columns.map((col) => (
           <div key={col.heading} className="footer-col">
             <h4>{col.heading}</h4>
             <ul>

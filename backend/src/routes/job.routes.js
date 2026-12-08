@@ -6,12 +6,14 @@ const {
 } = require("../controllers/job.controller");
 
 const authMiddleware = require("../middlewares/auth.middleware");
+const { requireCandidate } = require("../middlewares/role.middleware");
 
 const router = express.Router();
 
 router.get(
   "/recommended",
   authMiddleware,
+  requireCandidate,
   getRecommendedJobs
 );
 

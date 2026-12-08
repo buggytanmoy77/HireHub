@@ -266,6 +266,37 @@ test("createInternalJob extracts skills and requireRecruiter enforces RECRUITER 
     }
   );
   assert.equal(nextCalled, true);
+
+  // Recruiter must be blocked from candidate-only routes
+  let candidateNext = false;
+  const recruiterBlockedRes = {
+    statusCode: 200,
+    status(c) {
+      this.statusCode = c;
+      return this;
+    },
+    json() {
+      return this;
+    },
+  };
+  await roleMw.requireCandidate(
+    { user: { id: 2 } },
+    recruiterBlockedRes,
+    () => {
+      candidateNext = true;
+    }
+  );
+  assert.equal(recruiterBlockedRes.statusCode, 403);
+  assert.equal(candidateNext, false);
+
+  await roleMw.requireCandidate(
+    { user: { id: 1 } },
+    recruiterBlockedRes,
+    () => {
+      candidateNext = true;
+    }
+  );
+  assert.equal(candidateNext, true);
 });
 
 test("attachTrackedStatusToJobs maps tracked applications and generateCoverPitch returns template fallback", async () => {

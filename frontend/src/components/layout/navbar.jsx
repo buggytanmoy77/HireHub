@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
-import { NAV_LINKS } from "../../config/navigation";
+import { getNavLinks } from "../../config/navigation";
 import Icon from "../icons";
 import Logo from "./logo";
 
@@ -19,6 +19,8 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const closeMenu = () => setMenuOpen(false);
+  const links = getNavLinks(user);
+  const isRecruiter = user?.role === "RECRUITER";
 
   async function handleLogout() {
     closeMenu();
@@ -29,7 +31,7 @@ export default function Navbar() {
   return (
     <header className="site-header">
       <nav className="navbar shell" aria-label="Main">
-        <Link to="/" className="brand" onClick={closeMenu}>
+        <Link to={isRecruiter ? "/recruiter" : "/"} className="brand" onClick={closeMenu}>
           <Logo />
           <span>HireHub</span>
         </Link>
@@ -46,7 +48,7 @@ export default function Navbar() {
 
         <div id="nav-menu" className={`nav-menu${menuOpen ? " is-open" : ""}`}>
           <ul className="nav-links">
-            {NAV_LINKS.map((link) => (
+            {links.map((link) => (
               <li key={link.to}>
                 <NavLink
                   to={link.to}
@@ -58,17 +60,6 @@ export default function Navbar() {
                 </NavLink>
               </li>
             ))}
-            {user?.role === "RECRUITER" && (
-              <li>
-                <NavLink
-                  to="/recruiter"
-                  className={({ isActive }) => `nav-link${isActive ? " is-active" : ""}`}
-                  onClick={closeMenu}
-                >
-                  Recruiter
-                </NavLink>
-              </li>
-            )}
           </ul>
 
           <div className="nav-actions">
@@ -77,6 +68,9 @@ export default function Navbar() {
                 <span className="nav-user">
                   <span className="avatar" aria-hidden="true">{initials(user.name)}</span>
                   <span className="nav-user-name">{user.name}</span>
+                  {isRecruiter && (
+                    <span className="badge" style={{ marginLeft: "4px" }}>Recruiter</span>
+                  )}
                 </span>
                 <button className="btn btn-ghost btn-sm" onClick={handleLogout}>Log out</button>
               </>

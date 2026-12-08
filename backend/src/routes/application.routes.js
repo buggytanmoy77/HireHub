@@ -1,6 +1,7 @@
 const express = require("express");
 
 const authMiddleware = require("../middlewares/auth.middleware");
+const { requireCandidate } = require("../middlewares/role.middleware");
 const {
   getMyApplications,
   trackOrApplyApplication,
@@ -11,7 +12,7 @@ const {
 
 const router = express.Router();
 
-router.use(authMiddleware);
+router.use(authMiddleware, requireCandidate);
 
 router.get("/", getMyApplications);
 router.post("/", trackOrApplyApplication);

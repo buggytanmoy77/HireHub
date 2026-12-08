@@ -13,8 +13,14 @@ export default function Login() {
   async function handleSubmit(e) {
     e.preventDefault();
     try {
-      await login(email, password);
-      navigate(location.state?.from || "/", { replace: true });
+      const loggedIn = await login(email, password);
+      const from = location.state?.from;
+      const defaultDest = loggedIn?.role === "RECRUITER" ? "/recruiter" : "/";
+      const canUseFrom =
+        from &&
+        !(loggedIn?.role === "RECRUITER" && ["/jobs", "/resume", "/applications"].includes(from)) &&
+        !(loggedIn?.role !== "RECRUITER" && from === "/recruiter");
+      navigate(canUseFrom ? from : defaultDest, { replace: true });
     } catch (err) {
       const status = err.response?.status;
       if (status === 401 || status === 400) setError("Invalid email or password");
