@@ -23,14 +23,22 @@ const search = async ({
   }
 
   const gl = resolveCountry(location);
+  const cleanLoc = String(location || "India").trim();
+  const isRemoteOnly = ["remote", "anywhere", "worldwide", "global"].includes(
+    cleanLoc.toLowerCase()
+  );
+
   const params = new URLSearchParams({
     engine: "google_jobs",
-    q: keywords,
-    location: location || "India",
+    q: isRemoteOnly ? `${keywords} remote` : keywords,
+    location: isRemoteOnly ? "India" : cleanLoc || "India",
     gl,
     hl: "en",
     api_key: process.env.SERPAPI_API_KEY,
   });
+  if (isRemoteOnly) {
+    params.set("ltype", "1");
+  }
 
   const url = `https://serpapi.com/search.json?${params.toString()}`;
   const response = await fetch(url, {
@@ -53,10 +61,14 @@ const search = async ({
         job.share_link ||
         null;
 
+      const sourceLabel = job.via
+        ? String(job.via).replace(/^via\s+/i, "").trim()
+        : "Google Jobs";
+
       return normalizeJob({
         externalId: job.job_id,
         source: "serpapi",
-        sourceLabel: job.via || "Google Jobs",
+        sourceLabel,
         title: job.title,
         company: job.company_name,
         location: job.location || location,
