@@ -6,6 +6,42 @@ const {
   extractTextFromResume,
 } = require("../services/resume.service");
 
+const getMyResume = async (req, res) => {
+  try {
+    const resume = await prisma.resume.findUnique({
+      where: {
+        userId: req.user.id,
+      },
+      select: {
+        id: true,
+        fileName: true,
+        fileUrl: true,
+        createdAt: true,
+        updatedAt: true,
+        analysis: {
+          select: {
+            summary: true,
+            experienceLevel: true,
+            skills: true,
+            preferredLocations: true,
+            suitableRoles: true,
+            updatedAt: true,
+          },
+        },
+      },
+    });
+
+    return res.status(200).json({
+      resume: resume || null,
+    });
+  } catch (error) {
+    console.error("Get resume error:", error);
+    return res.status(500).json({
+      message: "Failed to fetch saved resume",
+    });
+  }
+};
+
 const uploadResume = async (req, res) => {
   try {
     // 1. Check whether a file was uploaded
@@ -95,5 +131,6 @@ const uploadResume = async (req, res) => {
 };
 
 module.exports = {
+  getMyResume,
   uploadResume,
 };

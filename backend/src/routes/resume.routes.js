@@ -1,6 +1,7 @@
 const express = require("express");
 
 const {
+  getMyResume,
   uploadResume,
 } = require("../controllers/resume.controller");
 
@@ -9,6 +10,8 @@ const { requireCandidate } = require("../middlewares/role.middleware");
 const upload = require("../middlewares/upload.middleware");
 
 const router = express.Router();
+
+router.get("/", authMiddleware, requireCandidate, getMyResume);
 
 router.post(
   "/",

@@ -10,6 +10,11 @@ export function validateResumeFile(file) {
   return "";
 }
 
+export async function getMyResume() {
+  const res = await api.get("/resume");
+  return res.data.resume;
+}
+
 export async function uploadResume(file) {
   const formData = new FormData();
   formData.append("resume", file); // field name MUST match upload.single("resume")

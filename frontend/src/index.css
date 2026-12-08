@@ -250,3 +250,58 @@ a { color: var(--ink); }
 .coming-soon { max-width: 640px; margin: 40px auto; text-align: center; display: flex; flex-direction: column; align-items: center; }
 .coming-soon h1 { font-size: clamp(2.2rem, 4vw, 3rem); margin-top: 16px; }
 .coming-soon-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 12px; }
+
+/* ---------- Saved Resume layout ---------- */
+.resume-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.saved-resume-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-top: 3px solid var(--success);
+}
+.saved-resume-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.saved-resume-head .dropzone-icon {
+  margin-bottom: 0;
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 35%, var(--line));
+  background: #EDF7F1;
+}
+.saved-resume-info h2 {
+  font-family: var(--font-body);
+  font-size: 1.08rem;
+  margin: 0 0 4px;
+  word-break: break-word;
+}
+.saved-resume-summary {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink-2);
+}
+.saved-resume-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.saved-skill-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+.saved-resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 6px;
+}

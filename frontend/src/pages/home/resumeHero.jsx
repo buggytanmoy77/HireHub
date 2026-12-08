@@ -1,7 +1,9 @@
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
 import ResumeDropzone from "../../components/resumeDropzone";
 import Icon from "../../components/icons";
+import { getMyResume } from "../../services/resume";
 
 const STEPS = [
   { title: "Upload your resume", text: "We read it — no long forms to fill." },
@@ -15,6 +17,23 @@ export default function ResumeHero() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const firstName = user?.name?.split(" ")[0];
+  const [savedResume, setSavedResume] = useState(null);
+  const [showReplace, setShowReplace] = useState(false);
+
+  useEffect(() => {
+    if (!user || user.role === "RECRUITER") return;
+    let cancelled = false;
+    getMyResume()
+      .then((resume) => {
+        if (!cancelled) setSavedResume(resume);
+      })
+      .catch(() => {
+        if (!cancelled) setSavedResume(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   return (
     <section className="hero">
@@ -33,7 +52,7 @@ export default function ResumeHero() {
           </h1>
 
           <p className="lede">
-            Upload your resume to get personalized recommendations and
+            Upload your resume once to get personalized recommendations and
             opportunities — matched to your real skills, with a clear
             explanation of why each role fits and what's missing.
           </p>
@@ -60,11 +79,59 @@ export default function ResumeHero() {
 
         <div className="hero-card">
           {user ? (
-            <>
-              <h2 className="hero-card-title">Get personalized recommendations</h2>
-              <p className="muted">Drop in your latest resume and we'll match you to roles in under a minute.</p>
-              <ResumeDropzone onUploaded={() => navigate("/jobs")} />
-            </>
+            savedResume && !showReplace ? (
+              <>
+                <span className="badge" style={{ marginBottom: "10px" }}>Saved Resume Active</span>
+                <h2 className="hero-card-title">{savedResume.fileName}</h2>
+                <p className="muted">
+                  Uploaded {new Date(savedResume.updatedAt).toLocaleDateString()}. Your job matches use this resume automatically.
+                </p>
+                <div style={{ display: "grid", gap: "10px", marginTop: "14px" }}>
+                  <Link to="/jobs" className="btn btn-primary btn-block">
+                    Go to Recommended Jobs <Icon name="arrowRight" size={16} />
+                  </Link>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    {savedResume.fileUrl && (
+                      <a
+                        href={savedResume.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-ghost btn-sm"
+                        style={{ flex: 1 }}
+                      >
+                        View PDF <Icon name="external" size={14} />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      style={{ flex: 1 }}
+                      onClick={() => setShowReplace(true)}
+                    >
+                      Upload New Resume
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <h2 className="hero-card-title">
+                  {savedResume ? "Replace your resume" : "Get personalized recommendations"}
+                </h2>
+                <p className="muted">Drop in your latest resume and we'll match you to roles in under a minute.</p>
+                <ResumeDropzone onUploaded={() => navigate("/jobs")} />
+                {savedResume && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm btn-block"
+                    style={{ marginTop: "10px" }}
+                    onClick={() => setShowReplace(false)}
+                  >
+                    Keep current resume ({savedResume.fileName})
+                  </button>
+                )}
+              </>
+            )
           ) : (
             <>
               <h2 className="hero-card-title">How it works</h2>

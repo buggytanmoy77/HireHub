@@ -211,3 +211,55 @@ test("analyzeUserResume returns cached flag from getOrCreateResumeAnalysis", asy
   assert.equal(res.body.cached, true);
   assert.equal(res.body.analysis.experienceLevel, "internship");
 });
+
+test("getMyResume returns null when absent and returns saved resume with analysis when present", async () => {
+  const dbPath = path.resolve(__dirname, "../src/config/db.js");
+  const ikPath = path.resolve(__dirname, "../src/config/imagekit.js");
+  const resumeCtrlPath = path.resolve(__dirname, "../src/controllers/resume.controller.js");
+
+  for (const p of [dbPath, ikPath, resumeCtrlPath]) {
+    delete require.cache[p];
+  }
+
+  let storedResume = null;
+  require.cache[dbPath] = {
+    id: dbPath,
+    filename: dbPath,
+    loaded: true,
+    exports: {
+      resume: {
+        findUnique: async () => storedResume,
+      },
+    },
+  };
+  require.cache[ikPath] = {
+    id: ikPath,
+    filename: ikPath,
+    loaded: true,
+    exports: {},
+  };
+
+  const resumeController = require(resumeCtrlPath);
+
+  const emptyRes = createMockRes();
+  await resumeController.getMyResume({ user: { id: 42 } }, emptyRes);
+  assert.equal(emptyRes.statusCode, 200);
+  assert.equal(emptyRes.body.resume, null);
+
+  storedResume = {
+    id: 10,
+    fileName: "tanmoy-cv.pdf",
+    fileUrl: "https://ik.imagekit.io/demo/tanmoy-cv.pdf",
+    updatedAt: new Date("2026-12-01T10:00:00.000Z"),
+    analysis: {
+      summary: sampleAnalysis.summary,
+      skills: sampleAnalysis.skills,
+    },
+  };
+
+  const foundRes = createMockRes();
+  await resumeController.getMyResume({ user: { id: 42 } }, foundRes);
+  assert.equal(foundRes.statusCode, 200);
+  assert.equal(foundRes.body.resume.fileName, "tanmoy-cv.pdf");
+  assert.deepEqual(foundRes.body.resume.analysis.skills, sampleAnalysis.skills);
+});
