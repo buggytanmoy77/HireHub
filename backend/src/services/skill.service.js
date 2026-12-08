@@ -20,7 +20,7 @@ const SKILL_CATALOG = [
 
   // Frontend
   ["react", "React", ["react.js", "reactjs"]],
-  ["nextjs", "Next.js", ["nextjs", "next"]],
+  ["nextjs", "Next.js", ["nextjs", "next js"]],
   ["vue", "Vue.js", ["vue", "vuejs"]],
   ["angular", "Angular", ["angularjs"]],
   ["html", "HTML", ["html5"]],
@@ -149,6 +149,37 @@ const normalizeSkill = (raw = "") => {
 
 const normalizeSkillTerm = (raw = "") => normalizeSkill(raw).slug;
 
+const AMBIGUOUS_SHORT_SLUGS = new Set(["c", "go"]);
+
+const isTrueShortSkillMatch = (rawText, slug) => {
+  if (!rawText) return false;
+  const text = String(rawText);
+
+  if (slug === "c") {
+    if (
+      /(?:^|[^a-z0-9])c\s+(?:language|programming)(?:$|[^a-z0-9])/i.test(text)
+    ) {
+      return true;
+    }
+    return /(?:^|[\s,/(|])C(?=(?:\s*[,/|)]|\s+and\s+(?:C\+\+|Python|Java|Rust|Go|Embedded)|(?:\s+(?:programming|language|compiler))))/.test(
+      text
+    );
+  }
+
+  if (slug === "go") {
+    if (/(?:^|[^a-z0-9])golang(?:$|[^a-z0-9])/i.test(text)) {
+      return true;
+    }
+    const strippedSentenceGo = text.replace(
+      /(?:^|[.!?\n]\s+)Go\s+(?:to|above|beyond|far|ahead|back|through|for|with|on|in|out|up|into|deep|live|fast)\b/g,
+      " "
+    );
+    return /(?:^|[^A-Za-z0-9])Go(?=$|[^A-Za-z0-9])/.test(strippedSentenceGo);
+  }
+
+  return false;
+};
+
 /**
  * Check with word-boundary awareness whether a job text contains a raw skill or its aliases.
  */
@@ -157,7 +188,14 @@ const textContainsSkill = (haystack, rawTerm) => {
   const { slug, displayName } = normalizeSkill(rawTerm);
   if (!slug) return false;
 
-  const variants = new Set([String(rawTerm).toLowerCase().trim(), displayName.toLowerCase()]);
+  if (AMBIGUOUS_SHORT_SLUGS.has(slug)) {
+    return isTrueShortSkillMatch(haystack, slug);
+  }
+
+  const variants = new Set([
+    String(rawTerm).toLowerCase().trim(),
+    displayName.toLowerCase(),
+  ]);
   for (const [alias, canonicalSlug] of ALIAS_TO_CANONICAL.entries()) {
     if (canonicalSlug === slug) {
       variants.add(alias);
@@ -165,7 +203,7 @@ const textContainsSkill = (haystack, rawTerm) => {
   }
 
   for (const variant of variants) {
-    if (!variant) continue;
+    if (!variant || variant.length <= 1) continue;
     const pattern = new RegExp(
       `(?:^|[^a-z0-9])${escapeRegex(variant)}(?:$|[^a-z0-9])`,
       "i"
@@ -189,11 +227,19 @@ const extractSkillsFromText = (text = "") => {
 
   for (const [slug, displayName, aliases] of SKILL_CATALOG) {
     if (seen.has(slug)) continue;
+
+    if (AMBIGUOUS_SHORT_SLUGS.has(slug)) {
+      if (isTrueShortSkillMatch(text, slug)) {
+        seen.add(slug);
+        found.push(displayName);
+      }
+      continue;
+    }
+
     const variants = [displayName.toLowerCase(), slug, ...aliases];
 
     for (const variant of variants) {
-      // Skip 1-char bare aliases in generic text scan unless explicit token boundary matches cleanly
-      if (variant.length === 1 && variant !== "c") continue;
+      if (!variant || variant.length <= 1) continue;
       const pattern = new RegExp(
         `(?:^|[^a-z0-9])${escapeRegex(variant)}(?:$|[^a-z0-9])`,
         "i"
@@ -396,8 +442,30 @@ const analyzeJobsSkillGaps = async ({
     let extractionSource;
 
     if (hasCached) {
-      requiredSkills = mergeNormalizedSkillLists(job.extractedSkills);
+      const normalizedCached = mergeNormalizedSkillLists(job.extractedSkills);
+      const rawJobText = `${job.title || ""} ${job.description || ""}`.trim();
+      const REVALIDATE_SLUGS = new Set(["c", "go", "nextjs"]);
+      requiredSkills = rawJobText
+        ? normalizedCached.filter((skillName) => {
+            const { slug } = normalizeSkill(skillName);
+            if (!REVALIDATE_SLUGS.has(slug)) return true;
+            return textContainsSkill(rawJobText, skillName);
+          })
+        : normalizedCached;
       extractionSource = "cached";
+
+      if (
+        job.dbId &&
+        requiredSkills.length !== normalizedCached.length &&
+        prisma?.jobListing?.update
+      ) {
+        dbUpdates.push(
+          prisma.jobListing.update({
+            where: { id: job.dbId },
+            data: { extractedSkills: requiredSkills },
+          })
+        );
+      }
     } else {
       const heuristic = extractSkillsFromText(
         `${job.title || ""} ${job.description || ""}`

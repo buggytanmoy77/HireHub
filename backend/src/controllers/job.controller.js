@@ -34,6 +34,34 @@ const resolveTargetLocation = ({
   return "India";
 };
 
+const GERMAN_POSTING_REGEX =
+  /\b(m\/w\/d|w\/m\/d|werkstudent|ab sofort|wir suchen|deutschkenntnisse|vollzeit|teilzeit|festanstellung)\b/i;
+
+const filterRelevantJobs = (jobs, candidateSkills = []) => {
+  if (!Array.isArray(jobs) || jobs.length === 0) return [];
+  const hasSkills = Array.isArray(candidateSkills) && candidateSkills.length >= 3;
+
+  const filtered = jobs.filter((job) => {
+    if (job.source === "internal") return true;
+    const headerText = `${job.title || ""} ${String(job.description || "").slice(0, 600)}`;
+    if (GERMAN_POSTING_REGEX.test(headerText)) return false;
+
+    if (!hasSkills) return true;
+    const score = Number(job.matchScore || 0);
+    const matchedCount = job.skillGap?.matchedSkills?.length || 0;
+    return score >= 22 || matchedCount >= 2;
+  });
+
+  if (filtered.length >= Math.min(8, jobs.length)) {
+    return filtered;
+  }
+
+  return jobs.filter((job) => {
+    const headerText = `${job.title || ""} ${String(job.description || "").slice(0, 600)}`;
+    return job.source === "internal" || !GERMAN_POSTING_REGEX.test(headerText);
+  });
+};
+
 const ALLOWED_SORTS = new Set(["location", "relevance", "skills"]);
 
 const getRecommendedJobs = async (req, res) => {
@@ -110,14 +138,15 @@ const getRecommendedJobs = async (req, res) => {
       sortBy,
     });
 
-    // 5. Diagnostic skill-gap analysis
+    // 5. Diagnostic skill-gap analysis & relevance filtering
     const jobsWithGaps = await analyzeJobsSkillGaps({
       analysis,
       jobs: rankedJobs,
     });
+    const relevantJobs = filterRelevantJobs(jobsWithGaps, analysis.skills);
 
     const sortedJobs =
-      sortBy === "skills" ? sortJobsByMode(jobsWithGaps, "skills") : jobsWithGaps;
+      sortBy === "skills" ? sortJobsByMode(relevantJobs, "skills") : relevantJobs;
 
     // 6. Attach curated upskilling pathways and tracked application state
     const jobsWithUpskilling = await attachUpskillingToJobs(sortedJobs);

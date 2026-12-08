@@ -40,7 +40,7 @@ const cachedProviderSearch = async (
   { keywords, location, page = 1, limit = 10 },
   { useCache = true } = {}
 ) => {
-  const cacheKey = `job:${provider.name}:${String(location || "India")
+  const cacheKey = `job:v2:${provider.name}:${String(location || "India")
     .toLowerCase()
     .trim()}:${String(keywords || "")
     .toLowerCase()

@@ -226,3 +226,77 @@ test("QueryCache L1/L2 caching avoids repeat provider calls and respects quota c
   assert.equal(quotaCalls, 1);
   assert.equal(freeCalls, 4);
 });
+
+test("arbeitnow filters out German/boilerplate non-matches and jooble cools down on 429", async () => {
+  const originalFetch = global.fetch;
+  const prevJooble = process.env.JOOBLE_API_KEY;
+
+  try {
+    process.env.JOOBLE_API_KEY = "test-jooble-key";
+    let joobleFetchCount = 0;
+
+    global.fetch = async (url) => {
+      if (String(url).includes("arbeitnow.com")) {
+        return {
+          ok: true,
+          json: async () => ({
+            data: [
+              {
+                slug: "werkstudent-office",
+                title: "Office Management Working Student (m/w/d)",
+                company_name: "Berlin GmbH",
+                location: "Berlin",
+                tags: ["Office"],
+                description:
+                  "Wir suchen Unterstützung. Build software engineering intern habits with react.",
+              },
+              {
+                slug: "real-react-dev",
+                title: "React TypeScript Software Engineer",
+                company_name: "RemoteTech",
+                location: "Remote",
+                tags: ["React", "TypeScript"],
+                description:
+                  "Join our software engineering team working with React and TypeScript.",
+              },
+            ],
+          }),
+        };
+      }
+
+      if (String(url).includes("in.jooble.org")) {
+        joobleFetchCount += 1;
+        return {
+          ok: false,
+          status: 429,
+          text: async () => '{"statusCode":429,"message":"Daily request limit exceeded"}',
+        };
+      }
+
+      throw new Error(`Unexpected fetch URL: ${url}`);
+    };
+
+    const arbeitnow = require("../src/services/providers/arbeitnow.provider");
+    const jooble = require("../src/services/providers/jooble.provider");
+
+    assert.equal(jooble.quotaConstrained, true);
+    jooble.resetCooldown();
+
+    const arbRes = await arbeitnow.search({
+      keywords: "Software Engineering React TypeScript",
+      location: "India",
+    });
+    assert.equal(arbRes.jobs.length, 1);
+    assert.equal(arbRes.jobs[0].title, "React TypeScript Software Engineer");
+
+    const j1 = await jooble.search({ keywords: "Backend Developer", location: "India" });
+    const j2 = await jooble.search({ keywords: "AI Engineer", location: "India" });
+    assert.equal(j1.jobs.length, 0);
+    assert.equal(j2.jobs.length, 0);
+    assert.equal(joobleFetchCount, 1);
+  } finally {
+    global.fetch = originalFetch;
+    if (prevJooble === undefined) delete process.env.JOOBLE_API_KEY;
+    else process.env.JOOBLE_API_KEY = prevJooble;
+  }
+});

@@ -34,6 +34,7 @@ export default function JobCard({ job }) {
   const navigate = useNavigate();
 
   const [showResources, setShowResources] = useState(false);
+  const [showFullDesc, setShowFullDesc] = useState(false);
   const [tracked, setTracked] = useState(job.userApplication || null);
   const [saving, setSaving] = useState(false);
   const [showApplyBox, setShowApplyBox] = useState(false);
@@ -43,6 +44,11 @@ export default function JobCard({ job }) {
   const [actionError, setActionError] = useState("");
 
   const description = toPlainText(job.description);
+  const isLongDescription = description.length > 320;
+  const visibleDescription =
+    showFullDesc || !isLongDescription
+      ? description
+      : `${description.slice(0, 320).replace(/\s+\S*$/, "")}…`;
   const posted = job.updated ? timeAgo(job.updated) : "";
   const company = job.company || "Company undisclosed";
   const matchScore = typeof job.matchScore === "number" ? job.matchScore : null;
@@ -175,7 +181,26 @@ export default function JobCard({ job }) {
         )}
       </ul>
 
-      {description && <p className="job-card-desc">{description}</p>}
+      {description && (
+        <div className="job-card-desc-wrap">
+          <p
+            className={`job-card-desc${
+              showFullDesc ? " job-card-desc--expanded" : ""
+            }`}
+          >
+            {visibleDescription}
+          </p>
+          {isLongDescription && (
+            <button
+              type="button"
+              className="upskill-toggle"
+              onClick={() => setShowFullDesc((v) => !v)}
+            >
+              {showFullDesc ? "Show less" : "Read more"}
+            </button>
+          )}
+        </div>
+      )}
 
       {skillGap && requiredCount > 0 && (
         <div className="job-skill-gap">

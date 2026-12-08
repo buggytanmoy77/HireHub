@@ -28,8 +28,29 @@ const fetchArbeitnowFeed = async () => {
   return cachedFeed;
 };
 
+const GERMAN_POSTING_REGEX =
+  /\b(m\/w\/d|w\/m\/d|werkstudent|ab sofort|wir suchen|deutschkenntnisse|vollzeit|teilzeit|festanstellung|unterstützung)\b/i;
+
+const isLikelyNonEnglishGerman = (job) => {
+  const title = String(job.title || "");
+  const desc = String(job.description || "");
+  if (GERMAN_POSTING_REGEX.test(title)) return true;
+  const germanStopwords = desc.match(/\b(und|mit|für|oder|wir|ihre|unsere|sie|der|die|das)\b/gi);
+  return Array.isArray(germanStopwords) && germanStopwords.length >= 6;
+};
+
 const matchesQuery = (job, queryTokens) => {
+  if (isLikelyNonEnglishGerman(job)) return false;
   if (queryTokens.length === 0) return true;
+
+  const titleAndTags = normalizeToken(
+    `${job.title || ""} ${(job.tags || []).join(" ")}`
+  );
+  const titleHits = queryTokens.filter((token) =>
+    titleAndTags.includes(token)
+  ).length;
+  if (titleHits < 1) return false;
+
   const haystack = normalizeToken(
     `${job.title || ""} ${(job.tags || []).join(" ")} ${job.description || ""}`
   );

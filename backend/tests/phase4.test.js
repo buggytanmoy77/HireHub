@@ -159,3 +159,21 @@ test("analyzeJobsSkillGaps reuses cached skills, enriches full jobs via LLM batc
   assert.deepEqual(fallback[0].skillGap.matchedSkills, ["Docker"]);
   assert.deepEqual(fallback[0].skillGap.missingSkills, ["Kubernetes"]);
 });
+
+test("extractSkillsFromText avoids false positives on next-generation, prose go, and language level C1/C2", () => {
+  const { extractSkillsFromText } = require("../src/services/skill.service");
+
+  const nonWebText =
+    "Build next-generation hardware! We go on 2 company retreats a year. Go above and beyond. Deutsch C1/C2 required. Option C.";
+  const falseExtracted = extractSkillsFromText(nonWebText);
+  assert.equal(falseExtracted.includes("Next.js"), false);
+  assert.equal(falseExtracted.includes("Go"), false);
+  assert.equal(falseExtracted.includes("C"), false);
+
+  const realTechText =
+    "Senior engineer skilled in Next.js, Go, Python, and C, C++ systems programming.";
+  const trueExtracted = extractSkillsFromText(realTechText);
+  assert.ok(trueExtracted.includes("Next.js"));
+  assert.ok(trueExtracted.includes("Go"));
+  assert.ok(trueExtracted.includes("C"));
+});

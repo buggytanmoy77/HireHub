@@ -2,6 +2,20 @@ const { normalizeJob } = require("./normalize");
 
 const isConfigured = () => Boolean(process.env.JOOBLE_API_KEY);
 
+let rateLimitedUntil = 0;
+
+const resetCooldown = () => {
+  rateLimitedUntil = 0;
+};
+
+const simplifyKeywords = (keywords = "") => {
+  const words = String(keywords || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return words.slice(0, 4).join(" ");
+};
+
 const search = async ({
   keywords,
   location = "India",
@@ -12,13 +26,18 @@ const search = async ({
     return { totalCount: 0, jobs: [] };
   }
 
+  if (Date.now() < rateLimitedUntil) {
+    return { totalCount: 0, jobs: [] };
+  }
+
+  const cleanKeywords = simplifyKeywords(keywords);
   const url = `https://in.jooble.org/api/${process.env.JOOBLE_API_KEY}`;
 
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      keywords,
+      keywords: cleanKeywords,
       location,
       page,
       ResultOnPage: limit,
@@ -26,6 +45,14 @@ const search = async ({
     }),
     signal: AbortSignal.timeout(8000),
   });
+
+  if (response.status === 429) {
+    rateLimitedUntil = Date.now() + 2 * 60 * 60 * 1000;
+    console.warn(
+      "Jooble daily request limit reached (429); pausing Jooble requests for 2 hours."
+    );
+    return { totalCount: 0, jobs: [] };
+  }
 
   if (!response.ok) {
     const errorText = await response.text();
@@ -57,6 +84,8 @@ const search = async ({
 
 module.exports = {
   name: "jooble",
+  quotaConstrained: true,
   isConfigured,
   search,
+  resetCooldown,
 };
