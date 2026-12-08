@@ -1,23 +1,68 @@
 const prisma = require("../config/db");
 const { cleanDescription } = require("./providers/normalize");
+const { getCachedQuery, setCachedQuery } = require("./cache.service");
 const joobleProvider = require("./providers/jooble.provider");
 const adzunaProvider = require("./providers/adzuna.provider");
 const remotiveProvider = require("./providers/remotive.provider");
 const arbeitnowProvider = require("./providers/arbeitnow.provider");
 const greenhouseProvider = require("./providers/greenhouse.provider");
+const jsearchProvider = require("./providers/jsearch.provider");
+const serpapiProvider = require("./providers/serpapi.provider");
 
 const DEFAULT_PROVIDERS = [
   joobleProvider,
+  jsearchProvider,
+  serpapiProvider,
   adzunaProvider,
   remotiveProvider,
   arbeitnowProvider,
   greenhouseProvider,
 ];
 
-const getActiveProviders = (providers = DEFAULT_PROVIDERS) =>
-  providers.filter((provider) =>
-    typeof provider.isConfigured === "function" ? provider.isConfigured() : true
-  );
+const DEFAULT_CACHE_TTL_MS = 2 * 60 * 60 * 1000;
+const QUOTA_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+
+const getActiveProviders = (
+  providers = DEFAULT_PROVIDERS,
+  { skipQuotaProviders = false } = {}
+) =>
+  providers.filter((provider) => {
+    if (skipQuotaProviders && provider.quotaConstrained) {
+      return false;
+    }
+    return typeof provider.isConfigured === "function"
+      ? provider.isConfigured()
+      : true;
+  });
+
+const cachedProviderSearch = async (
+  provider,
+  { keywords, location, page = 1, limit = 10 },
+  { useCache = true } = {}
+) => {
+  const cacheKey = `job:${provider.name}:${String(location || "India")
+    .toLowerCase()
+    .trim()}:${String(keywords || "")
+    .toLowerCase()
+    .trim()}:p${page}:l${limit}`;
+
+  if (useCache) {
+    const cached = await getCachedQuery(cacheKey);
+    if (cached) {
+      return { ...cached, fromCache: true };
+    }
+  }
+
+  const fresh = await provider.search({ keywords, location, page, limit });
+  if (useCache && Array.isArray(fresh?.jobs) && fresh.jobs.length > 0) {
+    const ttl = provider.quotaConstrained
+      ? QUOTA_CACHE_TTL_MS
+      : DEFAULT_CACHE_TTL_MS;
+    await setCachedQuery(cacheKey, fresh, ttl);
+  }
+
+  return { ...fresh, fromCache: false };
+};
 
 const shouldUpgradeDuplicate = (existing, candidate) => {
   if (!existing.hasFullDescription && candidate.hasFullDescription) {
@@ -247,11 +292,14 @@ const searchJobsForQueries = async ({
   queries,
   location = "India",
   maxQueries = 4,
+  maxQuotaQueries = 2,
   resultOnPage = 10,
   providers,
   persist = true,
   includeEmbedding = false,
   includeExtractedSkills = false,
+  skipQuotaProviders = false,
+  useCache,
 }) => {
   if (!Array.isArray(queries) || queries.length === 0) {
     throw new Error("At least one job search query is required");
@@ -270,32 +318,38 @@ const searchJobsForQueries = async ({
     throw new Error("No valid job search queries found");
   }
 
-  const activeProviders = getActiveProviders(providers);
+  const activeProviders = getActiveProviders(providers, { skipQuotaProviders });
   if (activeProviders.length === 0) {
     throw new Error("No job search providers are configured");
   }
 
+  const shouldCache = useCache !== undefined ? useCache : providers === undefined;
+
   const tasks = [];
-  for (const query of selectedQueries) {
+  selectedQueries.forEach((query, queryIndex) => {
     for (const provider of activeProviders) {
+      if (provider.quotaConstrained && queryIndex >= maxQuotaQueries) {
+        continue;
+      }
       tasks.push({
         query,
         providerName: provider.name,
-        promise: provider.search({
-          keywords: query,
-          location,
-          page: 1,
-          limit: resultOnPage,
-        }),
+        promise: cachedProviderSearch(
+          provider,
+          { keywords: query, location, page: 1, limit: resultOnPage },
+          { useCache: shouldCache }
+        ),
       });
     }
-  }
+  });
 
   const settled = await Promise.allSettled(tasks.map((t) => t.promise));
   const allJobs = [];
+  let cacheHits = 0;
 
   settled.forEach((result, index) => {
     if (result.status === "fulfilled") {
+      if (result.value.fromCache) cacheHits += 1;
       allJobs.push(...(result.value.jobs || []));
     } else {
       const { query, providerName } = tasks[index];
@@ -323,6 +377,8 @@ const searchJobsForQueries = async ({
   return {
     queries: selectedQueries,
     sources: summarizeSources(jobs),
+    cacheHits,
+    totalProviderCalls: tasks.length,
     totalCount: jobs.length,
     jobs,
   };

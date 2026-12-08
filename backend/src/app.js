@@ -1,6 +1,13 @@
 const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
+const helmet = require("helmet");
+
+const {
+  authLimiter,
+  aiLimiter,
+  apiLimiter,
+} = require("./middlewares/rateLimit.middleware");
 
 const authRoutes = require("./routes/auth.routes");
 const profileRoutes = require("./routes/profile.routes");
@@ -12,6 +19,7 @@ const applicationRoutes = require("./routes/application.routes");
 const recruiterRoutes = require("./routes/recruiter.routes");
 const app = express();
 
+app.use(helmet());
 app.use(
   cors({
     origin: "http://localhost:5173",
@@ -28,13 +36,13 @@ app.get("/", (req, res) => {
   });
 });
 
-app.use("/api/auth", authRoutes);
-app.use("/api/profile", profileRoutes);
-app.use('/api/resume', resumeRoutes);
-app.use('/api/ai', AIRoutes);
-app.use("/api/jobs", jobRoutes);
-app.use("/api/courses", courseRoutes);
-app.use("/api/applications", applicationRoutes);
-app.use("/api/recruiter", recruiterRoutes);
+app.use("/api/auth", authLimiter, authRoutes);
+app.use("/api/profile", apiLimiter, profileRoutes);
+app.use('/api/resume', apiLimiter, resumeRoutes);
+app.use('/api/ai', aiLimiter, AIRoutes);
+app.use("/api/jobs", apiLimiter, jobRoutes);
+app.use("/api/courses", apiLimiter, courseRoutes);
+app.use("/api/applications", apiLimiter, applicationRoutes);
+app.use("/api/recruiter", apiLimiter, recruiterRoutes);
 
 module.exports = app;

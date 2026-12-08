@@ -27,35 +27,71 @@ export function getNavLinks(user) {
 
 export const NAV_LINKS = CANDIDATE_NAV_LINKS;
 
-// Sections that are part of the product structure but not built yet.
-// Each renders the shared "coming soon" page.
-export const PLACEHOLDER_PAGES = [
-  {
-    path: "/interview-prep",
-    title: "Interview Prep",
-    description: "Role-specific practice questions and mock interviews, matched to the jobs you apply for.",
-  },
+export const INFO_PAGES = [
   {
     path: "/about",
     title: "About HireHub",
-    description: "We're building the fastest way for students and early-career talent to find roles that fit.",
+    subtitle:
+      "A unified job aggregation, explainable AI matching, and upskilling platform built for students and early-career engineers.",
+    sections: [
+      {
+        heading: "Why HireHub Exists",
+        body: "Students often have to jump across dozens of job boards and guess why they are rejected. HireHub aggregates listings across global and India-focused sources, ranks them using Sentence-BERT semantic similarity and normalized skill overlap, highlights missing competencies, and maps free playlists, courses, and official docs to bridge those gaps.",
+      },
+      {
+        heading: "Project Team",
+        body: "Developed as a B.Tech Final Year Project at the Department of Electronics and Communication Engineering, National Institute of Technology (NIT) Silchar.",
+      },
+    ],
   },
   {
     path: "/contact",
-    title: "Contact",
-    description: "Questions, partnerships or feedback — a contact form is on its way.",
+    title: "Contact & Campus Partnerships",
+    subtitle: "Questions, feedback, or campus placement collaborations.",
+    sections: [
+      {
+        heading: "Recruiters & Placement Cells",
+        body: "Recruiters and university placement teams can register a Recruiter / Campus account on /signup?role=recruiter to publish HireHub Direct roles and manage student applications directly on the platform.",
+      },
+      {
+        heading: "Support",
+        body: "For technical feedback or issue reports, reach out to the HireHub engineering team via the project repository on GitHub.",
+      },
+    ],
   },
   {
     path: "/privacy",
     title: "Privacy Policy",
-    description: "How we collect, store and protect your resume and profile data.",
+    subtitle: "How HireHub handles your account, resume PDF, and AI analysis data.",
+    sections: [
+      {
+        heading: "Resume Storage & Processing",
+        body: "Uploaded PDF resumes are stored securely in cloud asset storage and parsed into plain text in PostgreSQL solely to generate structured career profiles, semantic embeddings, and job recommendations.",
+      },
+      {
+        heading: "Data Control",
+        body: "You can replace your active resume anytime on the Resume page, and your tracked application notes remain private to your account unless you apply directly to a HireHub Direct recruiter posting.",
+      },
+    ],
   },
   {
     path: "/terms",
     title: "Terms of Service",
-    description: "The terms that govern your use of HireHub.",
+    subtitle: "Guidelines for using HireHub.",
+    sections: [
+      {
+        heading: "External Listings",
+        body: "Aggregated job listings link directly to third-party portals and company career sites. HireHub provides semantic matching, skill-gap diagnostics, and personal tracking tools, while final hiring decisions remain with each employer.",
+      },
+      {
+        heading: "Recruiter Postings",
+        body: "Recruiters using HireHub Direct agree to post accurate job details and use candidate resume data strictly for hiring evaluation.",
+      },
+    ],
   },
 ];
+
+export const PLACEHOLDER_PAGES = [];
 
 export const FOOTER_COLUMNS = [
   {

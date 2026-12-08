@@ -11,8 +11,9 @@ import Jobs from "./pages/jobs";
 import Courses from "./pages/courses";
 import Applications from "./pages/applications";
 import Recruiter from "./pages/recruiter";
+import InfoPage from "./pages/infoPage";
 import ComingSoon from "./pages/comingSoon";
-import { PLACEHOLDER_PAGES } from "./config/navigation";
+import { INFO_PAGES } from "./config/navigation";
 
 export default function App() {
   return (
@@ -58,11 +59,17 @@ export default function App() {
             />
             <Route path="/courses" element={<Courses />} />
 
-            {PLACEHOLDER_PAGES.map((page) => (
+            {INFO_PAGES.map((page) => (
               <Route
                 key={page.path}
                 path={page.path}
-                element={<ComingSoon title={page.title} description={page.description} />}
+                element={
+                  <InfoPage
+                    title={page.title}
+                    subtitle={page.subtitle}
+                    sections={page.sections}
+                  />
+                }
               />
             ))}
 

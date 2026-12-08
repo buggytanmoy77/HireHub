@@ -2,6 +2,7 @@ const express = require("express");
 
 const authMiddleware = require("../middlewares/auth.middleware");
 const { requireCandidate } = require("../middlewares/role.middleware");
+const { aiLimiter } = require("../middlewares/rateLimit.middleware");
 const {
   getMyApplications,
   trackOrApplyApplication,
@@ -16,7 +17,7 @@ router.use(authMiddleware, requireCandidate);
 
 router.get("/", getMyApplications);
 router.post("/", trackOrApplyApplication);
-router.post("/pitch", draftCoverPitch);
+router.post("/pitch", aiLimiter, draftCoverPitch);
 router.patch("/:id", patchMyApplication);
 router.delete("/:id", removeMyApplication);
 

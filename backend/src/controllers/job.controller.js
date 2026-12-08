@@ -1,6 +1,7 @@
 const prisma = require("../config/db");
 
 const { getOrCreateResumeAnalysis } = require("../services/ai.service");
+const { getCachedQuery, setCachedQuery } = require("../services/cache.service");
 const {
   searchJobsForQueries,
 } = require("../services/job.service");
@@ -145,6 +146,8 @@ const getRecommendedJobs = async (req, res) => {
 
       sources: jobResults.sources,
 
+      cacheHits: jobResults.cacheHits,
+
       totalJobs: enrichedJobs.length,
 
       jobs: enrichedJobs,
@@ -160,8 +163,17 @@ const getRecommendedJobs = async (req, res) => {
 
 const getTrendingJobs = async (req, res) => {
   try {
+    const trendingCacheKey = "trending:india:v1";
+    const cached = await getCachedQuery(trendingCacheKey);
+    if (cached) {
+      return res.status(200).json({
+        message: "Trending jobs fetched successfully",
+        cached: true,
+        ...cached,
+      });
+    }
 
-    // Popular job categories
+    // Popular job categories (skip quota-limited Google Jobs APIs on public trending feed)
     const trendingQueries = [
       "Software Engineer",
       "Backend Developer",
@@ -178,16 +190,23 @@ const getTrendingJobs = async (req, res) => {
       location: "India",
       maxQueries: 8,
       resultOnPage: 10,
+      skipQuotaProviders: process.env.ENABLE_QUOTA_PROVIDERS_ON_TRENDING !== "true",
     });
+
+    const payload = {
+      sources: jobResults.sources,
+      totalJobs: jobResults.totalCount,
+      jobs: jobResults.jobs,
+    };
+
+    if (jobResults.jobs.length > 0) {
+      await setCachedQuery(trendingCacheKey, payload, 60 * 60 * 1000);
+    }
 
     return res.status(200).json({
       message: "Trending jobs fetched successfully",
-
-      sources: jobResults.sources,
-
-      totalJobs: jobResults.totalCount,
-
-      jobs: jobResults.jobs,
+      cached: false,
+      ...payload,
     });
 
   } catch (error) {
