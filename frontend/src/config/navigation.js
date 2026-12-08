@@ -68,7 +68,7 @@ export const INFO_PAGES = [
       },
       {
         heading: "Data Control",
-        body: "You can replace your active resume anytime on the Resume page, and your tracked application notes remain private to your account unless you apply directly to a HireHub Direct recruiter posting.",
+        body: "You can replace your active resume anytime from your Home dashboard, and your tracked application notes remain private to your account unless you apply directly to a HireHub Direct recruiter posting.",
       },
     ],
   },
@@ -98,7 +98,6 @@ export const FOOTER_COLUMNS = [
       { label: "Jobs", to: "/jobs" },
       { label: "Applications", to: "/applications" },
       { label: "Courses", to: "/courses" },
-      { label: "Resume", to: "/resume" },
     ],
   },
   {

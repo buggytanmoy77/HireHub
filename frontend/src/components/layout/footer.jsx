@@ -10,6 +10,9 @@ export default function Footer() {
   const { user } = useAuth();
   const columns = getFooterColumns(user);
   const homeTo = user?.role === "RECRUITER" ? "/recruiter" : "/";
+  const activeSocialLinks = SOCIAL_LINKS.filter(
+    (s) => s.href && s.href !== "#"
+  );
 
   return (
     <footer className="site-footer">
@@ -23,15 +26,17 @@ export default function Footer() {
             Matching students and early-career talent to roles that fit their
             real skills — and showing exactly what to learn next.
           </p>
-          <ul className="social-links">
-            {SOCIAL_LINKS.map((s) => (
-              <li key={s.label}>
-                <a href={s.href} aria-label={s.label} target="_blank" rel="noopener noreferrer">
-                  <Icon name={s.icon} size={18} />
-                </a>
-              </li>
-            ))}
-          </ul>
+          {activeSocialLinks.length > 0 && (
+            <ul className="social-links">
+              {activeSocialLinks.map((s) => (
+                <li key={s.label}>
+                  <a href={s.href} aria-label={s.label} target="_blank" rel="noopener noreferrer">
+                    <Icon name={s.icon} size={18} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {columns.map((col) => (
