@@ -5,14 +5,12 @@ export const CANDIDATE_NAV_LINKS = [
   { label: "Jobs", to: "/jobs" },
   { label: "Applications", to: "/applications" },
   { label: "Courses", to: "/courses" },
-  { label: "Resume", to: "/resume" },
 ];
 
 export const GUEST_NAV_LINKS = [
   { label: "Home", to: "/", end: true },
   { label: "Jobs", to: "/jobs" },
   { label: "Courses", to: "/courses" },
-  { label: "Resume", to: "/resume" },
 ];
 
 export const RECRUITER_NAV_LINKS = [
