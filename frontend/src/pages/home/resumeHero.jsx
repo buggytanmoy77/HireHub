@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
 import ResumeDropzone from "../../components/resumeDropzone";
 import Icon from "../../components/icons";
-import { getMyResume } from "../../services/resume";
+import { getMyResume, formatResumeName } from "../../services/resume";
 
 const STEPS = [
   { title: "Upload your resume", text: "We read it — no long forms to fill." },
@@ -82,7 +82,9 @@ export default function ResumeHero() {
             savedResume && !showReplace ? (
               <>
                 <span className="badge" style={{ marginBottom: "10px" }}>Saved Resume Active</span>
-                <h2 className="hero-card-title">{savedResume.fileName}</h2>
+                <h2 className="hero-card-title" style={{ wordBreak: "break-word" }}>
+                  {formatResumeName(savedResume.fileName, user.name)}
+                </h2>
                 <p className="muted">
                   Uploaded {new Date(savedResume.updatedAt).toLocaleDateString()}. Your job matches use this resume automatically.
                 </p>
@@ -127,7 +129,7 @@ export default function ResumeHero() {
                     style={{ marginTop: "10px" }}
                     onClick={() => setShowReplace(false)}
                   >
-                    Keep current resume ({savedResume.fileName})
+                    Keep current resume ({formatResumeName(savedResume.fileName, user.name)})
                   </button>
                 )}
               </>

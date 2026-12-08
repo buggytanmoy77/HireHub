@@ -82,6 +82,8 @@ const uploadResume = async (req, res) => {
 
     console.log("Resume uploaded to ImageKit");
 
+    const displayFileName = req.file.originalname || uploadResponse.name;
+
     // 5. Save/update resume in PostgreSQL
     const resume = await prisma.resume.upsert({
       where: {
@@ -89,7 +91,7 @@ const uploadResume = async (req, res) => {
       },
 
       update: {
-        fileName: uploadResponse.name,
+        fileName: displayFileName,
         fileUrl: uploadResponse.url,
         fileId: uploadResponse.fileId,
         extractedText,
@@ -97,7 +99,7 @@ const uploadResume = async (req, res) => {
 
       create: {
         userId,
-        fileName: uploadResponse.name,
+        fileName: displayFileName,
         fileUrl: uploadResponse.url,
         fileId: uploadResponse.fileId,
         extractedText,

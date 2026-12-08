@@ -10,6 +10,16 @@ export function validateResumeFile(file) {
   return "";
 }
 
+export function formatResumeName(fileName = "", userName = "") {
+  const trimmed = String(fileName || "").trim();
+  const isInternalGenerated = /^resume-\d+-\d+(?:_[A-Za-z0-9_-]+)?\.pdf$/i.test(trimmed);
+  if (!trimmed || isInternalGenerated) {
+    const first = String(userName || "").trim().split(/\s+/)[0];
+    return first ? `${first}'s Resume.pdf` : "Saved Resume.pdf";
+  }
+  return trimmed;
+}
+
 export async function getMyResume() {
   const res = await api.get("/resume");
   return res.data.resume;

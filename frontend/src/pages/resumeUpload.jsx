@@ -2,9 +2,11 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ResumeDropzone from "../components/resumeDropzone";
 import Icon from "../components/icons";
-import { getMyResume } from "../services/resume";
+import { useAuth } from "../context/authContext";
+import { getMyResume, formatResumeName } from "../services/resume";
 
 export default function ResumeUpload() {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [savedResume, setSavedResume] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -49,7 +51,7 @@ export default function ResumeUpload() {
                 </span>
                 <div className="saved-resume-info">
                   <span className="badge" style={{ marginBottom: "6px" }}>Active Resume</span>
-                  <h2>{savedResume.fileName}</h2>
+                  <h2>{formatResumeName(savedResume.fileName, user?.name)}</h2>
                   <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
                     Last updated {new Date(savedResume.updatedAt).toLocaleDateString()}
                   </p>
