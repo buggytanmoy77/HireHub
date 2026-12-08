@@ -110,7 +110,7 @@ export default function Recruiter() {
           <p className="muted">
             Sign up with a Recruiter / Campus account to post HireHub Direct openings and review in-platform student applications.
           </p>
-          <Link to="/signup" className="btn btn-primary">Create Recruiter Account</Link>
+          <Link to="/signup?role=recruiter" className="btn btn-primary">Create Recruiter Account</Link>
         </div>
       </div>
     );

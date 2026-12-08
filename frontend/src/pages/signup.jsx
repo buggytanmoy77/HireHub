@@ -3,14 +3,19 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "../context/authContext";
 
 export default function Signup() {
+  const location = useLocation();
+  const initialRole =
+    new URLSearchParams(location.search).get("role")?.toUpperCase() === "RECRUITER"
+      ? "RECRUITER"
+      : "CANDIDATE";
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("CANDIDATE");
+  const [role, setRole] = useState(initialRole);
   const [error, setError] = useState("");
   const { signup } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -33,20 +38,8 @@ export default function Signup() {
         <h1>Create your account</h1>
         <p className="muted">Free forever. Get matched to roles in under a minute.</p>
         <form className="form" onSubmit={handleSubmit}>
-          <label className="field">
-            <span>Full name</span>
-            <input className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Jane Doe" required />
-          </label>
-          <label className="field">
-            <span>Email</span>
-            <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
-          </label>
-          <label className="field">
-            <span>Password</span>
-            <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
-          </label>
           <div className="field">
-            <span>Account type</span>
+            <span>I am signing up as</span>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
               <button
                 type="button"
@@ -64,6 +57,18 @@ export default function Signup() {
               </button>
             </div>
           </div>
+          <label className="field">
+            <span>Full name</span>
+            <input className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Jane Doe" required />
+          </label>
+          <label className="field">
+            <span>Email</span>
+            <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
+          </label>
+          <label className="field">
+            <span>Password</span>
+            <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
+          </label>
           {error && <p className="error-text" role="alert">{error}</p>}
           <button type="submit" className="btn btn-primary btn-block">Sign up</button>
         </form>

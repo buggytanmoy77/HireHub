@@ -185,14 +185,14 @@ a { color: var(--ink); }
 }
 
 /* ---------- Auth pages ---------- */
-.auth-page { display: grid; place-items: center; padding-top: 64px; padding-bottom: 32px; }
+.auth-page { display: grid; place-items: center; padding-top: 32px; padding-bottom: 32px; }
 .auth-card {
   width: 100%;
-  max-width: 420px;
+  max-width: 440px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
-  padding: 36px 32px;
+  padding: 28px 28px;
   box-shadow: var(--shadow-lg);
 }
 .auth-card h1 { font-size: 1.8rem; margin-bottom: 6px; }
