@@ -1,4 +1,5 @@
 import api from "./api";
+import { clearRecommendedSessionCache } from "./jobs";
 
 // Must match the backend multer config in upload.middleware.js
 export const MAX_RESUME_BYTES = 5 * 1024 * 1024;
@@ -29,5 +30,6 @@ export async function uploadResume(file) {
   const formData = new FormData();
   formData.append("resume", file); // field name MUST match upload.single("resume")
   const res = await api.post("/resume", formData);
+  clearRecommendedSessionCache();
   return res.data;
 }

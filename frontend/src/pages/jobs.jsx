@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../context/authContext";
+import Icon from "../components/icons";
 import JobCard, { JobCardSkeleton } from "../components/jobs/jobCard";
 import { getRecommendedJobs } from "../services/jobs";
 
@@ -30,6 +32,7 @@ function sortClientJobs(jobs, sortBy) {
 }
 
 export default function Jobs() {
+  const { user } = useAuth();
   const [data, setData] = useState(null);
   const [status, setStatus] = useState("loading"); // loading | ready | error | no-resume
   const [error, setError] = useState("");
@@ -37,12 +40,15 @@ export default function Jobs() {
   const [locationInput, setLocationInput] = useState("");
   const [activeLocation, setActiveLocation] = useState("");
   const [onlyLocalOrRemote, setOnlyLocalOrRemote] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
 
     getRecommendedJobs({
+      userId: user?.id,
       location: activeLocation || undefined,
+      forceRefresh: refreshTick > 0,
     })
       .then((res) => {
         if (cancelled) return;
@@ -65,7 +71,7 @@ export default function Jobs() {
     return () => {
       cancelled = true;
     };
-  }, [activeLocation]);
+  }, [user?.id, activeLocation, refreshTick]);
 
   const visibleJobs = useMemo(() => {
     const raw = data?.jobs || [];
@@ -203,6 +209,18 @@ export default function Jobs() {
             <option value="relevance">Best Match (AI + Skills)</option>
             <option value="skills">Highest Skill Fit</option>
           </select>
+
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            title="Fetch fresh job listings now"
+            onClick={() => {
+              setStatus("loading");
+              setRefreshTick((t) => t + 1);
+            }}
+          >
+            <Icon name="refresh" size={14} /> Refresh
+          </button>
         </div>
       </div>
 

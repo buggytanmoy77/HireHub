@@ -1,4 +1,8 @@
 import api from "./api";
+import {
+  syncApplicationInJobCache,
+  removeApplicationFromJobCache,
+} from "./jobs";
 
 export async function getApplications({ status } = {}) {
   const params = {};
@@ -9,16 +13,19 @@ export async function getApplications({ status } = {}) {
 
 export async function trackOrApply(payload) {
   const res = await api.post("/applications", payload);
+  syncApplicationInJobCache(res.data?.application);
   return res.data;
 }
 
 export async function updateApplication(id, updates) {
   const res = await api.patch(`/applications/${id}`, updates);
+  syncApplicationInJobCache(res.data?.application);
   return res.data;
 }
 
 export async function deleteApplication(id) {
   const res = await api.delete(`/applications/${id}`);
+  removeApplicationFromJobCache(id);
   return res.data;
 }
 
