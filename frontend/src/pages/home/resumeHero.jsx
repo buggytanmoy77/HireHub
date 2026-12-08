@@ -3,15 +3,26 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
 import ResumeDropzone from "../../components/resumeDropzone";
 import Icon from "../../components/icons";
+import heroRunner from "../../assets/hero-runner.jpg";
 import { getMyResume, formatResumeName } from "../../services/resume";
 
-const STEPS = [
-  { title: "Upload your resume", text: "We read it — no long forms to fill." },
-  { title: "Get matched roles, with reasons", text: "Not just a score — an explanation." },
-  { title: "See your skill gaps", text: "Know what to learn before you apply." },
+const PROCESS_STEPS = [
+  {
+    num: "01",
+    title: "Upload your resume once",
+    text: "Drop a PDF and skip repetitive profile forms. Your skills and experience are extracted automatically.",
+  },
+  {
+    num: "02",
+    title: "Ranked by explainable fit",
+    text: "Every opening shows why it matches your background—combining semantic similarity with verified skill overlap.",
+  },
+  {
+    num: "03",
+    title: "Bridge gaps before applying",
+    text: "Spot missing requirements early and jump straight to curated free courses, playlists, and docs.",
+  },
 ];
-
-const PERKS = ["Free to use", "Results in under a minute", "Your data stays private"];
 
 export default function ResumeHero() {
   const { user } = useAuth();
@@ -36,123 +47,132 @@ export default function ResumeHero() {
   }, [user]);
 
   return (
-    <section className="hero">
-      <div className="shell hero-grid">
-        <div className="hero-copy">
-          {user ? (
-            <p className="eyebrow">Welcome back, {firstName}</p>
-          ) : (
-            <p className="eyebrow"><Icon name="sparkle" size={14} /> AI-powered job matching</p>
-          )}
+    <>
+      <section className="hero">
+        <div className="shell hero-grid">
+          <div className="hero-stage">
+            <div className="hero-visual">
+              <img
+                src={heroRunner}
+                alt="Young professional running forward with a briefcase toward career opportunities"
+                className="hero-runner-img"
+              />
+            </div>
 
-          <h1>
-            Upload your resume.
-            <br />
-            Get jobs that <em>actually fit.</em>
-          </h1>
-
-          <p className="lede">
-            Upload your resume once to get personalized recommendations and
-            opportunities — matched to your real skills, with a clear
-            explanation of why each role fits and what's missing.
-          </p>
-
-          <div className="hero-ctas">
-            {user ? (
-              <Link to="/jobs" className="btn btn-primary btn-lg">
-                View my recommendations <Icon name="arrowRight" size={18} />
-              </Link>
-            ) : (
-              <Link to="/resume" className="btn btn-primary btn-lg">
-                <Icon name="upload" size={18} /> Upload Resume
-              </Link>
-            )}
-            <a href="#trending" className="btn btn-ghost btn-lg">Browse trending jobs</a>
+            <div className="hero-caption-bar">
+              <span>Semantic + Skill Ranking</span>
+              <span>India &amp; Remote</span>
+              <span>Free for Candidates</span>
+            </div>
           </div>
 
-          <ul className="perks">
-            {PERKS.map((perk) => (
-              <li key={perk}><Icon name="check" size={16} />{perk}</li>
-            ))}
-          </ul>
-        </div>
+          <div className="hero-copy">
+            <p className="eyebrow">
+              {user ? `Welcome back, ${firstName}` : "HireHub · Career Intelligence"}
+            </p>
 
-        <div className="hero-card">
-          {user ? (
-            savedResume && !showReplace ? (
-              <>
-                <span className="badge" style={{ marginBottom: "10px" }}>Saved Resume Active</span>
-                <h2 className="hero-card-title" style={{ wordBreak: "break-word" }}>
-                  {formatResumeName(savedResume.fileName, user.name)}
-                </h2>
-                <p className="muted">
-                  Uploaded {new Date(savedResume.updatedAt).toLocaleDateString()}. Your job matches use this resume automatically.
-                </p>
-                <div style={{ display: "grid", gap: "10px", marginTop: "14px" }}>
-                  <Link to="/jobs" className="btn btn-primary btn-block">
-                    Go to Recommended Jobs <Icon name="arrowRight" size={16} />
-                  </Link>
-                  <div style={{ display: "flex", gap: "8px" }}>
-                    {savedResume.fileUrl && (
-                      <a
-                        href={savedResume.fileUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
+            <h1>
+              Step toward roles
+              <br />
+              that <em>actually fit.</em>
+            </h1>
+
+            <p className="lede">
+              Upload your resume once. See opportunities ranked against your real
+              skills, understand what is missing, and move toward the right offer
+              with clarity.
+            </p>
+
+            <div className="hero-ctas">
+              {user ? (
+                <Link to="/jobs" className="btn btn-primary btn-lg">
+                  View my matches <Icon name="arrowRight" size={17} />
+                </Link>
+              ) : (
+                <Link to="/resume" className="btn btn-primary btn-lg">
+                  Upload Resume <Icon name="arrowRight" size={17} />
+                </Link>
+              )}
+              <a href="#trending" className="btn btn-ghost btn-lg">
+                Browse openings
+              </a>
+            </div>
+
+            {user && (
+              <div className="hero-inset-card hero-inset-card--right">
+                {savedResume && !showReplace ? (
+                  <>
+                    <span className="badge" style={{ marginBottom: "10px" }}>
+                      Active Resume
+                    </span>
+                    <h2 className="hero-card-title" style={{ wordBreak: "break-word" }}>
+                      {formatResumeName(savedResume.fileName, user.name)}
+                    </h2>
+                    <p className="muted" style={{ marginBottom: "16px", fontSize: "0.88rem" }}>
+                      Updated {new Date(savedResume.updatedAt).toLocaleDateString()}. Used
+                      automatically for your matches.
+                    </p>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                      <Link to="/jobs" className="btn btn-primary btn-sm" style={{ flex: "1 1 160px" }}>
+                        Open Matches <Icon name="arrowRight" size={15} />
+                      </Link>
+                      {savedResume.fileUrl && (
+                        <a
+                          href={savedResume.fileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-ghost btn-sm"
+                        >
+                          View PDF <Icon name="external" size={14} />
+                        </a>
+                      )}
+                      <button
+                        type="button"
                         className="btn btn-ghost btn-sm"
-                        style={{ flex: 1 }}
+                        onClick={() => setShowReplace(true)}
                       >
-                        View PDF <Icon name="external" size={14} />
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      style={{ flex: 1 }}
-                      onClick={() => setShowReplace(true)}
-                    >
-                      Upload New Resume
-                    </button>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                <h2 className="hero-card-title">
-                  {savedResume ? "Replace your resume" : "Get personalized recommendations"}
-                </h2>
-                <p className="muted">Drop in your latest resume and we'll match you to roles in under a minute.</p>
-                <ResumeDropzone onUploaded={() => navigate("/jobs")} />
-                {savedResume && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm btn-block"
-                    style={{ marginTop: "10px" }}
-                    onClick={() => setShowReplace(false)}
-                  >
-                    Keep current resume ({formatResumeName(savedResume.fileName, user.name)})
-                  </button>
-                )}
-              </>
-            )
-          ) : (
-            <>
-              <h2 className="hero-card-title">How it works</h2>
-              <ol className="steps">
-                {STEPS.map((step, i) => (
-                  <li key={step.title} className="step">
-                    <span className="step-num">{i + 1}</span>
-                    <div>
-                      <strong>{step.title}</strong>
-                      <span className="muted">{step.text}</span>
+                        Replace
+                      </button>
                     </div>
-                  </li>
-                ))}
-              </ol>
-              <Link to="/signup" className="btn btn-primary btn-block">Create a free account</Link>
-            </>
-          )}
+                  </>
+                ) : (
+                  <>
+                    <h2 className="hero-card-title">
+                      {savedResume ? "Replace your resume" : "Start with your resume"}
+                    </h2>
+                    <p className="muted">
+                      Drop in a PDF to unlock personalized matches and skill-gap diagnostics.
+                    </p>
+                    <ResumeDropzone onUploaded={() => navigate("/jobs")} />
+                    {savedResume && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm btn-block"
+                        style={{ marginTop: "10px" }}
+                        onClick={() => setShowReplace(false)}
+                      >
+                        Keep current ({formatResumeName(savedResume.fileName, user.name)})
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <section className="process-band" aria-label="How HireHub works">
+        <div className="shell process-grid">
+          {PROCESS_STEPS.map((step) => (
+            <div key={step.num} className="process-item">
+              <span className="process-num">{step.num}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
   );
 }

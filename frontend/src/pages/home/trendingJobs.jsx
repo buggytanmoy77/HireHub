@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import JobCard, { JobCardSkeleton } from "../../components/jobs/jobCard";
 import Icon from "../../components/icons";
 import { getTrendingJobs } from "../../services/jobs";
@@ -33,10 +34,13 @@ export default function TrendingJobs() {
       <div className="shell">
         <div className="section-head">
           <div>
-            <p className="eyebrow"><Icon name="trending" size={14} /> Trending now</p>
-            <h2>Trending jobs</h2>
-            <p className="muted">The most in-demand openings on HireHub right now — no resume needed.</p>
+            <p className="eyebrow">Curated Openings</p>
+            <h2>Trending roles right now</h2>
+            <p className="muted">In-demand positions across India and remote teams — browse freely or upload a resume to rank by fit.</p>
           </div>
+          <Link to="/jobs" className="btn btn-ghost btn-sm">
+            Personalized feed <Icon name="arrowRight" size={15} />
+          </Link>
         </div>
 
         {status === "loading" && (

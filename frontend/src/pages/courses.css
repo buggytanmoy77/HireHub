@@ -8,18 +8,17 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 14px;
-  border-radius: 999px;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   border: 1px solid var(--line);
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 500;
   color: var(--ink-2);
-  box-shadow: var(--shadow-sm);
 }
 .courses-stat-pill strong { color: var(--ink); }
 .courses-stat-pill.is-free {
-  background: #EDF7F1;
+  background: var(--success-soft);
   border-color: color-mix(in srgb, var(--success) 30%, var(--line));
   color: var(--success);
 }
@@ -32,9 +31,10 @@
   gap: 16px;
   padding: 20px 24px;
   margin-bottom: 28px;
-  background: linear-gradient(135deg, var(--signal-soft) 0%, #FFFDF9 100%);
-  border: 1px solid color-mix(in srgb, var(--signal) 35%, var(--line));
-  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--signal);
+  border-radius: var(--radius-md);
 }
 .courses-banner h3 { margin: 0 0 4px; font-size: 1.15rem; }
 .courses-banner p { margin: 0; color: var(--ink-2); font-size: 0.94rem; }
@@ -60,12 +60,12 @@
   align-items: center;
   gap: 7px;
   padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
   background: var(--paper);
   color: var(--ink-2);
   font-family: var(--font-body);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 500;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
@@ -135,14 +135,11 @@
   padding: 20px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+  border-radius: var(--radius-md);
+  transition: border-color 0.16s ease;
 }
 .course-skill-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-  border-color: color-mix(in srgb, var(--signal) 42%, var(--line));
+  border-color: var(--ink);
 }
 .course-skill-card.is-priority {
   border-top: 3px solid var(--signal);
@@ -184,12 +181,13 @@
 }
 .demand-pill {
   flex-shrink: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
+  letter-spacing: 0.03em;
   white-space: nowrap;
 }
 

@@ -9,12 +9,12 @@
   align-items: center;
   gap: 7px;
   padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--ink-2);
   font-family: var(--font-body);
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 500;
   cursor: pointer;
 }
@@ -66,13 +66,14 @@
   color: var(--slate);
 }
 .app-source-badge {
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 0.75rem;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
   font-weight: 600;
+  letter-spacing: 0.04em;
   background: var(--surface-2);
   color: var(--ink-2);
-  text-transform: capitalize;
+  text-transform: uppercase;
 }
 .app-source-badge.is-direct {
   background: #E7F4ED;
