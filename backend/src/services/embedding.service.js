@@ -1,11 +1,70 @@
 const DEFAULT_MODEL = process.env.EMBEDDING_MODEL || "Xenova/all-MiniLM-L6-v2";
+const DEFAULT_GEMINI_MODEL =
+  process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
+const DEFAULT_GEMINI_DIMENSIONS = 768;
 const DEFAULT_REMOTE_TIMEOUT_MS = 20000;
 const REMOTE_BATCH_SIZE = 32;
 
 let extractorPromise = null;
+let geminiClient = null;
+let geminiClientApiKey = null;
 
 const isLocalEmbeddingsDisabled = () =>
   process.env.DISABLE_LOCAL_EMBEDDINGS === "true";
+
+const isGeminiProviderSelected = () =>
+  String(process.env.EMBEDDING_PROVIDER || "").trim().toLowerCase() ===
+  "gemini";
+
+const getGeminiClient = () => {
+  const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY is required for Gemini embeddings");
+  }
+  if (!geminiClient || geminiClientApiKey !== apiKey) {
+    const { GoogleGenAI } = require("@google/genai");
+    geminiClient = new GoogleGenAI({ apiKey });
+    geminiClientApiKey = apiKey;
+  }
+  return geminiClient;
+};
+
+const fetchGeminiEmbeddings = async (texts) => {
+  const ai = getGeminiClient();
+  const parsedDims = Number(process.env.GEMINI_EMBEDDING_DIMENSIONS);
+  const outputDimensionality =
+    Number.isFinite(parsedDims) && parsedDims > 0
+      ? parsedDims
+      : DEFAULT_GEMINI_DIMENSIONS;
+
+  const allEmbeddings = [];
+  for (let i = 0; i < texts.length; i += REMOTE_BATCH_SIZE) {
+    const chunk = texts.slice(i, i + REMOTE_BATCH_SIZE);
+    const response = await ai.models.embedContent({
+      model: DEFAULT_GEMINI_MODEL,
+      contents: chunk,
+      config: {
+        taskType: "SEMANTIC_SIMILARITY",
+        outputDimensionality,
+      },
+    });
+
+    if (
+      !Array.isArray(response?.embeddings) ||
+      response.embeddings.length !== chunk.length
+    ) {
+      throw new Error("Invalid Gemini embeddings response payload");
+    }
+
+    for (const item of response.embeddings) {
+      allEmbeddings.push(
+        Array.isArray(item?.values) ? item.values.map(Number) : []
+      );
+    }
+  }
+
+  return allEmbeddings;
+};
 
 const getRemoteEmbeddingConfig = () => {
   const url = String(process.env.EMBEDDING_API_URL || "").trim();
@@ -178,6 +237,21 @@ const embedBatch = async (texts = []) => {
 
   const results = cleaned.map(() => []);
   if (nonEmptyTexts.length === 0) return results;
+
+  if (isGeminiProviderSelected()) {
+    try {
+      const geminiVectors = await fetchGeminiEmbeddings(nonEmptyTexts);
+      nonEmptyIndices.forEach((origIdx, i) => {
+        results[origIdx] = geminiVectors[i] || [];
+      });
+      return results;
+    } catch (error) {
+      console.warn("Gemini embedding API failed:", error.message);
+      if (isLocalEmbeddingsDisabled()) {
+        return results;
+      }
+    }
+  }
 
   const remoteConfig = getRemoteEmbeddingConfig();
   if (remoteConfig) {

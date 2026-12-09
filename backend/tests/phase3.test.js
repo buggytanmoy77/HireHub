@@ -311,3 +311,73 @@ test("embedBatch and embedText use remote EMBEDDING_API_URL in one batch and hon
     else process.env.DISABLE_LOCAL_EMBEDDINGS = prevDisable;
   }
 });
+
+test("embedBatch uses Gemini embeddings when EMBEDDING_PROVIDER=gemini and falls back when disabled", async () => {
+  const genaiPath = require.resolve("@google/genai");
+  const embeddingPath = path.resolve(__dirname, "../src/services/embedding.service.js");
+  const prevGenaiCache = require.cache[genaiPath];
+  const prevEmbeddingCache = require.cache[embeddingPath];
+  const prevProvider = process.env.EMBEDDING_PROVIDER;
+  const prevKey = process.env.GEMINI_API_KEY;
+  const prevDisable = process.env.DISABLE_LOCAL_EMBEDDINGS;
+
+  try {
+    process.env.EMBEDDING_PROVIDER = "gemini";
+    process.env.GEMINI_API_KEY = "test-gemini-key";
+    process.env.DISABLE_LOCAL_EMBEDDINGS = "true";
+
+    const calls = [];
+    let shouldFail = false;
+
+    require.cache[genaiPath] = {
+      id: genaiPath,
+      filename: genaiPath,
+      loaded: true,
+      exports: {
+        GoogleGenAI: class MockGoogleGenAI {
+          constructor({ apiKey }) {
+            this.apiKey = apiKey;
+            this.models = {
+              embedContent: async (args) => {
+                calls.push({ apiKey, args });
+                if (shouldFail) {
+                  throw new Error("Gemini quota reached");
+                }
+                return {
+                  embeddings: args.contents.map((_, idx) => ({
+                    values: [idx + 0.5, 0.5],
+                  })),
+                };
+              },
+            };
+          }
+        },
+      },
+    };
+    delete require.cache[embeddingPath];
+    const freshEmbedding = require(embeddingPath);
+
+    const vectors = await freshEmbedding.embedBatch(["Node.js role", "", "React role"]);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].apiKey, "test-gemini-key");
+    assert.equal(calls[0].args.model, "gemini-embedding-001");
+    assert.deepEqual(calls[0].args.contents, ["Node.js role", "React role"]);
+    assert.equal(calls[0].args.config.outputDimensionality, 768);
+    assert.deepEqual(vectors, [[0.5, 0.5], [], [1.5, 0.5]]);
+
+    shouldFail = true;
+    const fallback = await freshEmbedding.embedBatch(["Node.js role"]);
+    assert.deepEqual(fallback, [[]]);
+  } finally {
+    if (prevGenaiCache) require.cache[genaiPath] = prevGenaiCache;
+    else delete require.cache[genaiPath];
+    if (prevEmbeddingCache) require.cache[embeddingPath] = prevEmbeddingCache;
+    else delete require.cache[embeddingPath];
+    if (prevProvider === undefined) delete process.env.EMBEDDING_PROVIDER;
+    else process.env.EMBEDDING_PROVIDER = prevProvider;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+    if (prevDisable === undefined) delete process.env.DISABLE_LOCAL_EMBEDDINGS;
+    else process.env.DISABLE_LOCAL_EMBEDDINGS = prevDisable;
+  }
+});
