@@ -11,6 +11,17 @@ const APPLICATION_STATUSES = [
   "REJECTED",
 ];
 
+const JOB_LISTING_INCLUDE = {
+  jobListing: {
+    select: {
+      description: true,
+      salary: true,
+      jobType: true,
+      extractedSkills: true,
+    },
+  },
+};
+
 const formatApplication = (app) => ({
   id: app.id,
   jobListingId: app.jobListingId,
@@ -27,6 +38,16 @@ const formatApplication = (app) => ({
   appliedAt: app.appliedAt,
   createdAt: app.createdAt,
   updatedAt: app.updatedAt,
+  ...(app.jobListing
+    ? {
+        jobDescription: app.jobListing.description || null,
+        jobSalary: app.jobListing.salary || null,
+        jobType: app.jobListing.jobType || null,
+        jobSkills: Array.isArray(app.jobListing.extractedSkills)
+          ? app.jobListing.extractedSkills
+          : [],
+      }
+    : {}),
 });
 
 const buildCounts = (apps) => {
@@ -51,6 +72,7 @@ const listApplicationsForUser = async (userId, { status } = {}) => {
   const allApps = await prisma.application.findMany({
     where: { userId },
     orderBy: { updatedAt: "desc" },
+    include: JOB_LISTING_INCLUDE,
   });
 
   const counts = buildCounts(allApps);
@@ -152,6 +174,7 @@ const upsertTrackedApplication = async (userId, payload = {}) => {
             ? new Date()
             : existing.appliedAt,
       },
+      include: JOB_LISTING_INCLUDE,
     });
     return { application: formatApplication(updated), created: false };
   }
@@ -171,6 +194,7 @@ const upsertTrackedApplication = async (userId, payload = {}) => {
       notes: payload.notes || null,
       appliedAt: requestedStatus !== "SAVED" ? new Date() : null,
     },
+    include: JOB_LISTING_INCLUDE,
   });
 
   return { application: formatApplication(created), created: true };
@@ -217,6 +241,7 @@ const updateApplication = async (userId, applicationId, updates = {}) => {
           ? new Date()
           : existing.appliedAt,
     },
+    include: JOB_LISTING_INCLUDE,
   });
 
   return formatApplication(updated);

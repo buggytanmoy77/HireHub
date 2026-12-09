@@ -54,7 +54,13 @@ function loadPhase6WithMockDb({
       },
       application: {
         findMany: async ({ where } = {}) =>
-          applications.filter((a) => !where?.userId || a.userId === where.userId),
+          applications
+            .filter((a) => !where?.userId || a.userId === where.userId)
+            .map((a) => ({
+              ...a,
+              jobListing:
+                jobListings.find((j) => j.id === a.jobListingId) || null,
+            })),
         findUnique: async ({ where }) => {
           if (where.id) {
             const found = applications.find((a) => a.id === where.id);
@@ -88,7 +94,11 @@ function loadPhase6WithMockDb({
             ...data,
           };
           applications.push(row);
-          return row;
+          return {
+            ...row,
+            jobListing:
+              jobListings.find((j) => j.id === row.jobListingId) || null,
+          };
         },
         update: async ({ where, data }) => {
           const idx = applications.findIndex((a) => a.id === where.id);
@@ -98,7 +108,12 @@ function loadPhase6WithMockDb({
             ...data,
             updatedAt: new Date(),
           };
-          return applications[idx];
+          return {
+            ...applications[idx],
+            jobListing:
+              jobListings.find((j) => j.id === applications[idx].jobListingId) ||
+              null,
+          };
         },
         delete: async ({ where }) => {
           const idx = applications.findIndex((a) => a.id === where.id);
@@ -182,12 +197,22 @@ test("direct internal application requires resume, attaches resumeUrl, and locks
     (err) => err.statusCode === 400
   );
 
-  // Student with resume applies directly
+  // Student saves internal job first, then transitions SAVED -> APPLIED via upsert
+  const savedInternal = await appService.upsertTrackedApplication(1, {
+    jobListingId: 55,
+    status: "SAVED",
+  });
+  assert.equal(savedInternal.application.status, "SAVED");
+  assert.equal(savedInternal.application.jobDescription, "Node.js and React");
+
+  // Student with resume applies directly (upgrades SAVED -> APPLIED)
   const direct = await appService.upsertTrackedApplication(1, {
     jobListingId: 55,
     status: "APPLIED",
     coverNote: "Built HireHub with Node.js & React.",
   });
+  assert.equal(direct.created, false);
+  assert.equal(direct.application.status, "APPLIED");
   assert.equal(direct.application.isDirectInternal, true);
   assert.equal(direct.application.resumeUrl, "https://cdn.example/student-cv.pdf");
 
