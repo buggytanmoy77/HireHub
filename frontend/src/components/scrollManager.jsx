@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
-// Scroll to top on navigation, or to the #hash target if one is given.
 export default function ScrollManager() {
   const { pathname, hash } = useLocation();
 

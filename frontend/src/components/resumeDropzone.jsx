@@ -6,7 +6,7 @@ export default function ResumeDropzone({ onUploaded }) {
   const inputRef = useRef(null);
   const [file, setFile] = useState(null);
   const [dragging, setDragging] = useState(false);
-  const [status, setStatus] = useState("idle"); // idle | uploading | error
+  const [status, setStatus] = useState("idle"); 
   const [error, setError] = useState("");
 
   function pick(selected) {

@@ -18,6 +18,7 @@ const courseRoutes = require("./routes/course.routes");
 const applicationRoutes = require("./routes/application.routes");
 const recruiterRoutes = require("./routes/recruiter.routes");
 const app = express();
+app.set("trust proxy", 1);
 
 const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
   .split(",")

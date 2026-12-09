@@ -3,6 +3,15 @@ const jwt = require("jsonwebtoken");
 
 const prisma = require("../config/db");
 
+const getCookieOptions = () => {
+  const isProd = process.env.NODE_ENV === "production";
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
+  };
+};
+
 const register = async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
@@ -103,9 +112,7 @@ const login = async (req, res) => {
     );
 
     res.cookie("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      ...getCookieOptions(),
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -160,7 +167,7 @@ const getMe = async (req, res) => {
 };
 
 const logout = (req, res) => {
-  res.clearCookie("token");
+  res.clearCookie("token", getCookieOptions());
 
   return res.status(200).json({
     message: "Logout successful",

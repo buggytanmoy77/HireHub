@@ -6,6 +6,8 @@ const {
   cosineSimilarity,
   buildResumeEmbeddingText,
   buildJobEmbeddingText,
+  embedText,
+  embedBatch,
 } = require("../src/services/embedding.service");
 
 function loadRankingWithMockDb() {
@@ -258,4 +260,54 @@ test("rankJobsForCandidate prioritizes matching location + skills first when sor
 
   const byRelevance = ranking.sortJobsByMode(byLocation.jobs, "relevance");
   assert.equal(byRelevance[0].id, "de");
+});
+
+test("embedBatch and embedText use remote EMBEDDING_API_URL in one batch and honor DISABLE_LOCAL_EMBEDDINGS", async () => {
+  const originalFetch = global.fetch;
+  const prevUrl = process.env.EMBEDDING_API_URL;
+  const prevKey = process.env.EMBEDDING_API_KEY;
+  const prevDisable = process.env.DISABLE_LOCAL_EMBEDDINGS;
+
+  try {
+    process.env.EMBEDDING_API_URL = "https://example-space.hf.space/embed";
+    process.env.EMBEDDING_API_KEY = "secret-key";
+    process.env.DISABLE_LOCAL_EMBEDDINGS = "true";
+
+    const calls = [];
+    global.fetch = async (url, options) => {
+      calls.push({ url, options, body: JSON.parse(options.body) });
+      return {
+        ok: true,
+        json: async () => ({
+          embeddings: calls.at(-1).body.texts.map((_, i) => [i + 1, 0]),
+        }),
+      };
+    };
+
+    const batchVectors = await embedBatch(["Node.js developer", "", "React engineer"]);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, "https://example-space.hf.space/embed");
+    assert.equal(calls[0].options.headers["x-api-key"], "secret-key");
+    assert.deepEqual(calls[0].body.texts, ["Node.js developer", "React engineer"]);
+    assert.deepEqual(batchVectors, [[1, 0], [], [2, 0]]);
+
+    const singleVector = await embedText("Backend role");
+    assert.equal(calls.length, 2);
+    assert.deepEqual(singleVector, [1, 0]);
+
+    // When remote fails and DISABLE_LOCAL_EMBEDDINGS=true, gracefully return empty vectors
+    global.fetch = async () => {
+      throw new Error("Space sleeping");
+    };
+    const fallbackVectors = await embedBatch(["Backend role"]);
+    assert.deepEqual(fallbackVectors, [[]]);
+  } finally {
+    global.fetch = originalFetch;
+    if (prevUrl === undefined) delete process.env.EMBEDDING_API_URL;
+    else process.env.EMBEDDING_API_URL = prevUrl;
+    if (prevKey === undefined) delete process.env.EMBEDDING_API_KEY;
+    else process.env.EMBEDDING_API_KEY = prevKey;
+    if (prevDisable === undefined) delete process.env.DISABLE_LOCAL_EMBEDDINGS;
+    else process.env.DISABLE_LOCAL_EMBEDDINGS = prevDisable;
+  }
 });

@@ -1,6 +1,64 @@
 const DEFAULT_MODEL = process.env.EMBEDDING_MODEL || "Xenova/all-MiniLM-L6-v2";
+const DEFAULT_REMOTE_TIMEOUT_MS = 20000;
+const REMOTE_BATCH_SIZE = 32;
 
 let extractorPromise = null;
+
+const isLocalEmbeddingsDisabled = () =>
+  process.env.DISABLE_LOCAL_EMBEDDINGS === "true";
+
+const getRemoteEmbeddingConfig = () => {
+  const url = String(process.env.EMBEDDING_API_URL || "").trim();
+  if (!url) return null;
+
+  const parsedTimeout = Number(process.env.EMBEDDING_API_TIMEOUT_MS);
+  const timeoutMs =
+    Number.isFinite(parsedTimeout) && parsedTimeout > 0
+      ? parsedTimeout
+      : DEFAULT_REMOTE_TIMEOUT_MS;
+
+  return {
+    url,
+    apiKey: String(process.env.EMBEDDING_API_KEY || "").trim(),
+    timeoutMs,
+  };
+};
+
+const fetchRemoteEmbeddings = async (texts, config) => {
+  const headers = { "Content-Type": "application/json" };
+  if (config.apiKey) {
+    headers["x-api-key"] = config.apiKey;
+  }
+
+  const allEmbeddings = [];
+  for (let i = 0; i < texts.length; i += REMOTE_BATCH_SIZE) {
+    const chunk = texts.slice(i, i + REMOTE_BATCH_SIZE);
+    const response = await fetch(config.url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ texts: chunk }),
+      signal: AbortSignal.timeout(config.timeoutMs),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    if (
+      !Array.isArray(data?.embeddings) ||
+      data.embeddings.length !== chunk.length
+    ) {
+      throw new Error("Invalid embeddings response payload");
+    }
+
+    for (const vec of data.embeddings) {
+      allEmbeddings.push(Array.isArray(vec) ? vec.map(Number) : []);
+    }
+  }
+
+  return allEmbeddings;
+};
 
 const getExtractor = async () => {
   if (!extractorPromise) {
@@ -81,6 +139,15 @@ const buildJobEmbeddingText = (job = {}) => {
   return parts.join("\n").trim();
 };
 
+const embedLocalText = async (cleanText) => {
+  const extractor = await getExtractor();
+  const output = await extractor(cleanText, {
+    pooling: "mean",
+    normalize: true,
+  });
+  return Array.from(output.data);
+};
+
 /**
  * Generate a normalized SBERT embedding vector for a single text string.
  */
@@ -88,24 +155,57 @@ const embedText = async (text) => {
   const clean = String(text || "").trim();
   if (!clean) return [];
 
-  const extractor = await getExtractor();
-  const output = await extractor(clean, {
-    pooling: "mean",
-    normalize: true,
-  });
-
-  return Array.from(output.data);
+  const [vector] = await embedBatch([clean]);
+  return vector || [];
 };
 
 /**
  * Generate normalized SBERT embeddings for an array of texts.
  */
 const embedBatch = async (texts = []) => {
-  const vectors = [];
-  for (const text of texts) {
-    vectors.push(await embedText(text));
+  if (!Array.isArray(texts) || texts.length === 0) return [];
+
+  const cleaned = texts.map((text) => String(text || "").trim());
+  const nonEmptyIndices = [];
+  const nonEmptyTexts = [];
+
+  cleaned.forEach((text, idx) => {
+    if (text) {
+      nonEmptyIndices.push(idx);
+      nonEmptyTexts.push(text);
+    }
+  });
+
+  const results = cleaned.map(() => []);
+  if (nonEmptyTexts.length === 0) return results;
+
+  const remoteConfig = getRemoteEmbeddingConfig();
+  if (remoteConfig) {
+    try {
+      const remoteVectors = await fetchRemoteEmbeddings(
+        nonEmptyTexts,
+        remoteConfig
+      );
+      nonEmptyIndices.forEach((origIdx, i) => {
+        results[origIdx] = remoteVectors[i] || [];
+      });
+      return results;
+    } catch (error) {
+      console.warn("Remote embedding API failed:", error.message);
+      if (isLocalEmbeddingsDisabled()) {
+        return results;
+      }
+    }
   }
-  return vectors;
+
+  if (isLocalEmbeddingsDisabled()) {
+    return results;
+  }
+
+  for (let i = 0; i < nonEmptyIndices.length; i += 1) {
+    results[nonEmptyIndices[i]] = await embedLocalText(nonEmptyTexts[i]);
+  }
+  return results;
 };
 
 module.exports = {
