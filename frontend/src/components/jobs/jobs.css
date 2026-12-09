@@ -234,6 +234,41 @@
   align-items: center;
   gap: 8px;
 }
+.jobs-search-wrap {
+  position: relative;
+  flex: 1 1 250px;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+}
+.jobs-search-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--slate);
+  pointer-events: none;
+}
+.jobs-search-input {
+  width: 100%;
+  padding: 7px 32px 7px 34px;
+  font-size: 0.88rem;
+}
+.jobs-search-clear {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--slate);
+  cursor: pointer;
+}
+.jobs-search-clear:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
 .jobs-input {
   padding: 7px 12px;
   font-size: 0.88rem;

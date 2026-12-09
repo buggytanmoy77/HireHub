@@ -239,14 +239,14 @@ export default function JobCard({ job }) {
               </span>
             )}
 
-            {!isApplied && (
+            {!status && (
               <button
                 type="button"
                 className="btn btn-ghost btn-sm job-action-btn"
                 onClick={handleSave}
-                disabled={saving || status === "SAVED"}
+                disabled={saving}
               >
-                {status === "SAVED" ? "Saved" : "Save"}
+                Save
               </button>
             )}
 

@@ -37,6 +37,7 @@ export default function Jobs() {
   const [status, setStatus] = useState("loading"); // loading | ready | error | no-resume
   const [error, setError] = useState("");
   const [sortBy, setSortBy] = useState("location");
+  const [searchQuery, setSearchQuery] = useState("");
   const [locationInput, setLocationInput] = useState("");
   const [activeLocation, setActiveLocation] = useState("");
   const [onlyLocalOrRemote, setOnlyLocalOrRemote] = useState(false);
@@ -75,17 +76,45 @@ export default function Jobs() {
 
   const visibleJobs = useMemo(() => {
     const raw = data?.jobs || [];
-    const filtered = onlyLocalOrRemote
-      ? raw.filter(
-          (job) =>
-            job.locationMatch === "exact" ||
-            job.locationMatch === "country" ||
-            job.locationMatch === "remote"
-        )
-      : raw;
+    const term = searchQuery.trim().toLowerCase();
+
+    const filtered = raw.filter((job) => {
+      if (
+        onlyLocalOrRemote &&
+        job.locationMatch !== "exact" &&
+        job.locationMatch !== "country" &&
+        job.locationMatch !== "remote"
+      ) {
+        return false;
+      }
+
+      if (!term) return true;
+
+      const skillsText = [
+        ...(job.skillGap?.matchedSkills || []),
+        ...(job.skillGap?.missingSkills || []),
+        ...(job.skillGap?.requiredSkills || []),
+      ].join(" ");
+
+      const haystack = [
+        job.title,
+        job.company,
+        job.location,
+        job.type,
+        job.sourceLabel,
+        job.source,
+        job.description,
+        skillsText,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return haystack.includes(term);
+    });
 
     return sortClientJobs(filtered, sortBy);
-  }, [data, sortBy, onlyLocalOrRemote]);
+  }, [data, sortBy, onlyLocalOrRemote, searchQuery]);
 
   function handleLocationSubmit(e) {
     e.preventDefault();
@@ -173,6 +202,28 @@ export default function Jobs() {
       </ul>
 
       <div className="jobs-toolbar">
+        <div className="jobs-search-wrap">
+          <Icon name="search" size={15} className="jobs-search-icon" />
+          <input
+            type="search"
+            className="input jobs-search-input"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search role, company, skill, or location…"
+            aria-label="Search recommended jobs"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              className="jobs-search-clear"
+              aria-label="Clear search"
+              onClick={() => setSearchQuery("")}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          )}
+        </div>
+
         <form className="jobs-location-form" onSubmit={handleLocationSubmit}>
           <label htmlFor="jobs-location-input">Location</label>
           <input
@@ -228,7 +279,23 @@ export default function Jobs() {
       {visibleJobs.length === 0 ? (
         <div className="empty-state">
           <h3>No jobs match that filter</h3>
-          <p className="muted">Try unchecking the location filter or updating your target location.</p>
+          <p className="muted">
+            {searchQuery
+              ? `No recommended jobs matched "${searchQuery}".`
+              : "Try unchecking the location filter or updating your target location."}
+          </p>
+          {(searchQuery || onlyLocalOrRemote) && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                setSearchQuery("");
+                setOnlyLocalOrRemote(false);
+              }}
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       ) : (
         <div className="job-grid">
